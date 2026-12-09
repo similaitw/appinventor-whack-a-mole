@@ -1,5 +1,5 @@
 # 專案：打地鼠 App Inventor 助手
-給國中學生用的 App Inventor 打地鼠遊戲分段教學網頁：口訣「擺、跳、打、停、升」，A1-1 起一頁一個概念，可開成置頂浮動視窗邊看邊做。
+給國中學生用的 App Inventor 打地鼠（宜蘭縣資訊科技競賽 APP 組比賽版九宮格）分段教學網頁：口訣「想、擺、抽、打、停、升」，含 V2 九計時器進階版，A1-1 起一頁一個概念，可開成置頂浮動視窗邊看邊做。
 
 ## 技術
 - 純 HTML／CSS／JS，單檔 index.html（置頂浮動用 Document Picture-in-Picture，Chrome／Edge）
