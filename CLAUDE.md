@@ -4,7 +4,7 @@
 ## 技術
 - 純 HTML／CSS／JS：index.html（學生助手，置頂浮動用 Document Picture-in-Picture）、teacher.html（老師後台）、config.js（兩頁共用的雲端設定）
 - A～F 每站一色（.sA～.sF 的 --sc），兩頁一致
-- 進度：學生頁 localStorage；登入學校 Google 帳號（@smail.ilc.edu.tw，Google Identity Services）後送到 Apps Script（apps-script/Code.gs），寫入老師試算表，每班一個分頁
+- 進度：學生頁 localStorage；登入學校 Google 帳號（@smail.ilc.edu.tw，Google Identity Services）後送到 Apps Script（apps-script/Code.gs），寫入老師試算表：原始資料「學生進度」＋每個課程一個分頁（依班級、座號排序）；學生填班級（?c= 自動帶入）與座號；課程名稱是 index.html 的 COURSE
 - 設定步驟見「老師設定說明.md」
 - 部署：GitHub main → Vercel 自動部署；分支有預覽網址
 

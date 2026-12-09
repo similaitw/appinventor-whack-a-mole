@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>打地鼠助手｜老師後台</title>
+<title>進度檢核｜老師後台</title>
 <meta name="claude:search" content="打地鼠 App Inventor 助手的老師後台。老師用 Google 帳號登入後，依班級查看學生在 A～F 六站的完成度、停留時間與「太快完成」標記，可篩選需要提醒、未完成、沒登入的學生，並一鍵複製提醒文字貼到 Classroom。類似班級學習儀表板。">
 <meta name="robots" content="noindex">
 <script src="config.js"></script>
@@ -38,6 +38,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #d39b1e;outline-offse
 .cls{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;min-height:40px;padding:0 14px;font-weight:700}
 .chip[aria-pressed=true]{background:var(--gd);color:var(--card);border-color:transparent}
+#course .chip{border-radius:10px;font-size:17px;font-weight:900}#course .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sn{font-weight:900;white-space:nowrap}.sn small{display:block;color:var(--mute);font-weight:700}
+.six span{background:light-dark(#e9e6da,#33372a)}.six span i{background:var(--sc,var(--gd))}
 .chip b{font-weight:900;margin-left:4px;opacity:.8}
 h2.t{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:4px 0 4px;font-weight:900;text-wrap:balance}
 .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
@@ -86,13 +89,13 @@ tr.low td{background:light-dark(#fff7f5,#2a1d1a)}
  thead{display:none}
  tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
  td{border:0;padding:0}
- td.c-six{grid-column:1/-1}td.c-st{grid-column:1/-1}
- td.c-min,td.c-last{display:none}
+ td.c-six{grid-column:1/-1}td.c-st{grid-column:1/-1}td.sn{grid-column:1/-1}
+ td.c-min,td.c-last,td.c-fast{display:none}
 }
 </style>
 
 <header class="top">
- <h1>打地鼠助手 老師後台<small>每班進度・誰需要提醒</small></h1>
+ <h1>進度檢核 老師後台<small>各課程・各班・誰需要提醒</small></h1>
  <button class="tb" id="reload" hidden>重新整理</button>
  <button class="tb" id="out" hidden>登出</button>
 </header>
@@ -106,6 +109,7 @@ tr.low td{background:light-dark(#fff7f5,#2a1d1a)}
   <p id="lmsg" class="sub"></p>
  </section>
  <section id="dash" hidden>
+  <div class="cls" id="course" role="tablist" aria-label="課程"></div>
   <div class="cls" id="cls" role="tablist" aria-label="班級"></div>
   <h2 class="t" id="title"></h2>
   <p class="sub" id="sub"></p>
@@ -115,7 +119,7 @@ tr.low td{background:light-dark(#fff7f5,#2a1d1a)}
     <div class="bar" id="filters"></div>
     <div class="bar"><input class="q" id="q" type="search" placeholder="搜尋姓名或 Email" aria-label="搜尋學生"></div>
     <div style="overflow-x:auto"><table><thead><tr>
-     <th data-k="name">學生</th><th data-k="pct">完成</th><th data-k="six">六站進度</th><th data-k="fast">太快</th><th data-k="minutes">分鐘</th><th data-k="last">最後更新</th><th data-k="st">狀態</th>
+     <th data-k="seat">班級座號</th><th data-k="name">學生</th><th data-k="pct">完成</th><th data-k="six">各站進度</th><th data-k="fast">太快</th><th data-k="minutes">分鐘</th><th data-k="last">最後更新</th><th data-k="st">狀態</th>
     </tr></thead><tbody id="tb"></tbody></table></div>
     <div class="legend"><span class="sA"><i></i>A 想</span><span class="sB"><i></i>B 擺</span><span class="sC"><i></i>C 抽</span><span class="sD"><i></i>D 打</span><span class="sE"><i></i>E 停</span><span class="sF"><i></i>F 升</span></div>
    </div>
@@ -125,7 +129,7 @@ tr.low td{background:light-dark(#fff7f5,#2a1d1a)}
     <div id="rem"></div>
     <div class="links">
      <h3>班級專屬連結</h3>
-     <p class="sub">把這個連結貼到該班 Classroom，學生從這裡進去，進度就會進到這一班。</p>
+     <p class="sub">把連結貼到該班 Classroom，學生從這裡進去，班級會自動填好。</p>
      <div class="lk"><input class="q" id="newCls" maxlength="12" placeholder="班級，例如 701" aria-label="班級名稱" style="flex:0 1 9em"><button class="btn g" id="mkLink">產生連結</button></div>
      <div id="lks"></div>
     </div>
@@ -138,96 +142,108 @@ tr.low td{background:light-dark(#fff7f5,#2a1d1a)}
 <script>
 {
 const CFG=Object.assign({clientId:'',endpoint:'',domain:'smail.ilc.edu.tw'},window.WHACK_CFG||{});
-const STN=['A 想','B 擺','C 抽','D 打','E 停','F 升'],SK='ABCDEF';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DATA=null,cur='',flt='remind',sortK='pct',sortD=1,token=null;
+let DATA=null,course='',cur='',flt='remind',sortK='seat',sortD=1,token=null;
 let tt;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2400)};
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('已複製，可以貼到 Classroom')}catch(e){toast('無法自動複製，請手動選取')}};
 const when=ts=>ts?new Date(ts).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
-const base=()=>{const u=new URL('index.html',location.href);return u.href.replace(/index\.html$/,'')};
+const base=()=>new URL('./',location.href).href;
+const cmpCls=(a,b)=>String(a).localeCompare(String(b),'zh-Hant',{numeric:true});
+/* 各站進度字串 "A想:100|B擺:50" → [{k,label,pct}] */
+const parseSt=t=>String(t||'').split('|').filter(Boolean).map(x=>{const[l,v]=x.split(':');return{k:/^[A-F]/.test(l)?l[0]:'',label:l.replace(/^([A-F])/,'$1 '),pct:Number(v)||0}});
 
 /* 示範資料（虛構） */
 function demo(){
- const names=['王小明','林小華','陳怡君','張家豪','李佳穎','黃柏翰','吳欣妤','劉冠廷','蔡宜蓁','楊承恩','許雅婷','鄭宇翔'];
- const mk=(cls,seed)=>({cls,students:names.slice(0,10).map((n,i)=>{const r=((i*37+seed*13)%100);const pct=[100,92,78,64,55,41,30,12,100,85][(i+seed)%10];
-  const sec=SK.split('').map((k,j)=>Math.max(0,Math.min(100,Math.round(pct*1.6-j*18+(r%20)))));
-  return{email:'s'+cls+String(i+1).padStart(2,'0')+'@'+CFG.domain,name:n,last:Date.now()-((i*5+seed)%9)*86400000-3600000*(i%5),pct,sec,done:Math.round(pct*.4),minutes:Math.round(pct*.9)+((r%15)),fast:[0,0,1,0,4,0,0,2,0,5][(i+seed)%10],current:'C2-'+((i%4)+1)}})});
- return{classes:[mk('701',0),mk('702',3)],missing:[{cls:'701',email:'s70111@'+CFG.domain,name:'周子晴'},{cls:'702',email:'s70212@'+CFG.domain,name:'洪偉倫'}],rules:{pass:60,fast:3,days:7},at:Date.now(),demo:true};
+ const names=['王小明','林小華','陳怡君','張家豪','李佳穎','黃柏翰','吳欣妤','劉冠廷','蔡宜蓁','楊承恩'];const st=['A想','B擺','C抽','D打','E停','F升'];
+ const rows=[];['701','702','703'].forEach((cls,ci)=>names.forEach((n,i)=>{if(i===9&&ci===2)return;const pct=[100,92,78,64,55,41,30,12,100,85][(i+ci*3)%10];
+  rows.push({course:'打地鼠',cls,seat:i+1,email:'s'+cls+String(i+1).padStart(2,'0')+'@'+CFG.domain,name:n,last:Date.now()-((i*5+ci)%9)*86400000-3600000*(i%5),pct,
+   done:Math.round(pct*.46),total:46,minutes:Math.round(pct*.9)+(i*7%15),fast:[0,0,1,0,4,0,0,2,0,5][(i+ci)%10],current:'C2-'+((i%4)+1),
+   stations:st.map((x,j)=>x+':'+Math.max(0,Math.min(100,Math.round(pct*1.6-j*18+(i*13%20))))).join('|')})}));
+ ['701','702'].forEach(cls=>names.slice(0,8).forEach((n,i)=>{const pct=[100,100,88,70,45,100,20,95][i];rows.push({course:'Scratch 計算篇',cls,seat:i+1,email:'s'+cls+String(i+1).padStart(2,'0')+'@'+CFG.domain,name:n,last:Date.now()-i*86400000,pct,done:Math.round(pct*.2),total:20,minutes:pct/2|0,fast:i===4?3:0,current:'B1-2',stations:'A基礎:'+Math.min(100,pct+20)+'|B運算:'+pct+'|C挑戰:'+Math.max(0,pct-30)})}));
+ return{rows,roster:[{cls:'701',seat:11,name:'周子晴',email:'s70111@'+CFG.domain},{cls:'703',seat:10,name:'楊承恩',email:'s70310@'+CFG.domain}],rules:{pass:60,fast:3,days:7},at:Date.now(),demo:true};
 }
 
-function status(s,r){const out=[];const idle=s.last?Math.floor((Date.now()-s.last)/86400000):999;
- if(s.miss)return[['miss','還沒登入']];
+function status(s,r){const out=[];if(s.miss)return[['miss','還沒登入']];const idle=s.last?Math.floor((Date.now()-s.last)/86400000):999;
  if(s.pct>=100)out.push(['ok','全部完成']);else if(s.pct<r.pass)out.push(['low','低於 '+r.pass+'%']);
  if(s.fast>=r.fast)out.push(['fast','太快 '+s.fast+' 頁']);
- if(idle>=r.days&&s.pct<100)out.push(['idle',idle+' 天沒進度']);
- return out}
+ if(idle>=r.days&&s.pct<100)out.push(['idle',idle+' 天沒進度']);return out}
 const needs=(s,r)=>s.miss||s.pct<r.pass||s.fast>=r.fast||(s.pct<100&&s.last&&(Date.now()-s.last)/86400000>=r.days);
-function msgFor(s,r){
- if(s.miss)return `${s.name||s.email} 同學：還沒看到你的打地鼠進度，請從班級連結進入助手，按「紀錄」用學校帳號登入。`;
- const todo=STN.filter((x,i)=>(s.sec[i]||0)<100);let m=`${s.name||s.email} 同學：你的打地鼠進度目前 ${s.pct}%`;
+function msgFor(s,r){const who=(s.name||s.email)+' 同學';
+ if(s.miss)return `${who}：還沒看到你的「${course}」進度，請從班級連結進入，按「紀錄」用學校帳號登入。`;
+ const todo=parseSt(s.stations).filter(x=>x.pct<100).map(x=>x.label);let m=`${who}：你的「${course}」進度目前 ${s.pct}%`;
  if(todo.length)m+='，還沒完成：'+todo.join('、');
  if(s.fast>=r.fast)m+=`。有 ${s.fast} 頁停留太短就勾完成，請回去把內容看完、實際做一次`;
  return m+'。加油！'}
 
-function students(){const c=DATA.classes.find(x=>x.cls===cur);const list=c?c.students.slice():[];
- DATA.missing.filter(m=>m.cls===cur).forEach(m=>list.push({email:m.email,name:m.name,pct:0,sec:[0,0,0,0,0,0],fast:0,minutes:0,last:0,miss:true}));return list}
+/* 某課程的學生（含名單裡還沒登入的人） */
+function courseStudents(){const rows=DATA.rows.filter(x=>x.course===course).map(x=>Object.assign({},x));
+ const seen={},cls={};rows.forEach(x=>{seen[x.email.toLowerCase()]=1;cls[x.cls]=1});
+ DATA.roster.forEach(m=>{if(cls[m.cls]&&!seen[m.email.toLowerCase()])rows.push({course,cls:m.cls,seat:m.seat,email:m.email,name:m.name,pct:0,fast:0,minutes:0,last:0,stations:'',miss:true})});
+ return rows}
 
 function render(){
- const r=DATA.rules,all=students();
- $('#cls').innerHTML=DATA.classes.map(c=>{const n=c.students.filter(s=>needs(s,r)).length+DATA.missing.filter(m=>m.cls===c.cls).length;return `<button class="chip" role="tab" data-c="${esc(c.cls)}" aria-pressed="${c.cls===cur}">${esc(c.cls)} 班${n?`<b>・${n}</b>`:''}</button>`}).join('');
+ const r=DATA.rules;const courses=[...new Set(DATA.rows.map(x=>x.course))];
+ $('#course').innerHTML=courses.map(c=>`<button class="chip" data-co="${esc(c)}" aria-pressed="${c===course}">${esc(c)}</button>`).join('');
+ const cs=courseStudents();const clsList=[...new Set(cs.map(x=>x.cls))].sort(cmpCls);
+ if(cur!=='*'&&!clsList.includes(cur))cur='*';
+ $('#cls').innerHTML=[['*','全部班級']].concat(clsList.map(c=>[c,c+' 班'])).map(([c,l])=>{const n=cs.filter(x=>(c==='*'||x.cls===c)&&needs(x,r)).length;return `<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cur}">${esc(l)}${n?`<b>・${n}</b>`:''}</button>`}).join('');
+ const all=cs.filter(x=>cur==='*'||x.cls===cur);
  const logged=all.filter(s=>!s.miss),avg=logged.length?Math.round(logged.reduce((a,s)=>a+s.pct,0)/logged.length):0;
  const cnt={all:all.length,remind:all.filter(s=>needs(s,r)).length,low:all.filter(s=>!s.miss&&s.pct<r.pass).length,fast:all.filter(s=>s.fast>=r.fast).length,todo:all.filter(s=>!s.miss&&s.pct<100).length,done:all.filter(s=>s.pct>=100).length,miss:all.filter(s=>s.miss).length};
- $('#title').textContent=`${cur} 班：${cnt.remind?cnt.remind+' 人需要提醒':'全班都在進度上'}`;
- $('#sub').textContent=`資料時間 ${when(DATA.at)}｜提醒標準：完成度低於 ${r.pass}%、太快完成 ${r.fast} 頁以上、${r.days} 天沒進度`;
+ $('#title').textContent=`${course}｜${cur==='*'?'全部班級':cur+' 班'}：${cnt.remind?cnt.remind+' 人需要提醒':'都在進度上'}`;
+ $('#sub').textContent=`資料時間 ${when(DATA.at)}｜提醒標準：完成度低於 ${r.pass}%、太快完成 ${r.fast} 頁以上、${r.days} 天沒進度（可在試算表選單「設定提醒標準」修改）`;
  $('#tiles').innerHTML=[[logged.length,'已登入'],[avg+'%','平均完成'],[cnt.done,'全部完成'],[cnt.low,'低於標準',1],[cnt.fast,'太快完成',1],[cnt.miss,'還沒登入',1]].map(([v,l,w])=>`<div class="tile ${w&&v?'warn':''}"><b>${v}</b><small>${l}</small></div>`).join('');
  const F=[['remind','需要提醒'],['all','全部'],['todo','未完成'],['low','低於標準'],['fast','太快'],['miss','沒登入'],['done','全部完成']];
  $('#filters').innerHTML=F.map(([k,l])=>`<button class="f" data-f="${k}" aria-pressed="${flt===k}">${l}<b>${cnt[k]}</b></button>`).join('');
  const q=$('#q').value.trim().toLowerCase();
- let rows=all.filter(s=>({all:1,remind:needs(s,r),todo:!s.miss&&s.pct<100,low:!s.miss&&s.pct<r.pass,fast:s.fast>=r.fast,miss:s.miss,done:s.pct>=100})[flt]).filter(s=>!q||(s.name+s.email).toLowerCase().includes(q));
+ let rows=all.filter(s=>({all:1,remind:needs(s,r),todo:!s.miss&&s.pct<100,low:!s.miss&&s.pct<r.pass,fast:s.fast>=r.fast,miss:s.miss,done:s.pct>=100})[flt]).filter(s=>!q||(s.name+s.email+s.cls+' '+s.seat).toLowerCase().includes(q));
  const val=s=>sortK==='name'?(s.name||s.email):sortK==='six'?s.pct:sortK==='st'?(needs(s,r)?0:1):s[sortK]||0;
- rows.sort((a,b)=>{const x=val(a),y=val(b);return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*sortD});
+ rows.sort((a,b)=>{if(sortK==='seat')return (cmpCls(a.cls,b.cls)||(a.seat||99)-(b.seat||99))*sortD;const x=val(a),y=val(b);return (typeof x==='string'?x.localeCompare(y,'zh-Hant'):x-y)*sortD});
  document.querySelectorAll('th').forEach(th=>{if(th.dataset.k===sortK)th.setAttribute('aria-sort',sortD>0?'ascending':'descending');else th.removeAttribute('aria-sort')});
- $('#tb').innerHTML=rows.length?rows.map(s=>`<tr class="${!s.miss&&s.pct<r.pass?'low':''}"><td class="nm"><b>${esc(s.name||'（未提供姓名）')}</b><small>${esc(s.email)}</small></td><td class="n pct">${s.miss?'—':s.pct+'%'}</td><td class="c-six"><div class="six" aria-label="六站進度">${(s.sec||[]).map((v,i)=>`<span class="s${SK[i]}" title="${STN[i]} ${v}%"><i style="width:${v}%"></i></span>`).join('')}</div></td><td class="n">${s.fast||0}</td><td class="n c-min">${s.minutes||0}</td><td class="n c-last">${when(s.last)}</td><td class="c-st">${status(s,r).map(([c,t])=>`<span class="badge b-${c}">${esc(t)}</span>`).join('')}</td></tr>`).join(''):`<tr><td colspan="7" class="empty">這個篩選沒有學生</td></tr>`;
- const rem=all.filter(s=>needs(s,r)).sort((a,b)=>(b.miss?1:0)-(a.miss?1:0)||a.pct-b.pct);
+ $('#tb').innerHTML=rows.length?rows.map(s=>`<tr class="${!s.miss&&s.pct<r.pass?'low':''}"><td class="sn">${esc(s.cls)} 班 ${esc(s.seat||'')} 號</td><td class="nm"><b>${esc(s.name||'（未提供姓名）')}</b><small>${esc(s.email)}</small></td><td class="n pct">${s.miss?'—':s.pct+'%'}</td><td class="c-six"><div class="six" style="grid-template-columns:repeat(${Math.max(parseSt(s.stations).length,1)},1fr)">${parseSt(s.stations).map(x=>`<span class="${x.k?'s'+x.k:''}" title="${esc(x.label)} ${x.pct}%"><i style="width:${x.pct}%"></i></span>`).join('')}</div></td><td class="n c-fast">${s.miss?'—':s.fast||0}</td><td class="n c-min">${s.miss?'—':s.minutes||0}</td><td class="n c-last">${when(s.last)}</td><td class="c-st">${status(s,r).map(([c,t])=>`<span class="badge b-${c}">${esc(t)}</span>`).join('')}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">這個篩選沒有學生</td></tr>`;
+ const sts=parseSt((all.find(x=>x.stations)||{}).stations);
+ $('.legend').innerHTML=sts.map(x=>`<span class="${x.k?'s'+x.k:''}"><i></i>${esc(x.label)}</span>`).join('');
+ const rem=all.filter(s=>needs(s,r)).sort((a,b)=>cmpCls(a.cls,b.cls)||(b.miss?1:0)-(a.miss?1:0)||a.pct-b.pct);
  $('#remT').textContent=`需要提醒（${rem.length} 人）`;
- $('#rem').innerHTML=rem.length?rem.map((s,i)=>`<div class="ri"><p><b>${esc(s.name||s.email)}</b> ${status(s,r).map(([c,t])=>`<span class="badge b-${c}">${esc(t)}</span>`).join('')}</p><p class="msg">${esc(msgFor(s,r))}</p><button class="btn g" data-copy="${i}">複製這則</button></div>`).join(''):'<p class="empty">目前沒有需要提醒的學生 🎉</p>';
+ $('#rem').innerHTML=rem.length?rem.map((s,i)=>`<div class="ri"><p><b>${esc(s.cls)} 班 ${esc(s.seat||'')} 號 ${esc(s.name||s.email)}</b> ${status(s,r).map(([c,t])=>`<span class="badge b-${c}">${esc(t)}</span>`).join('')}</p><p class="msg">${esc(msgFor(s,r))}</p><button class="btn g" data-copy="${i}">複製這則</button></div>`).join(''):'<p class="empty">目前沒有需要提醒的學生 🎉</p>';
  $('#rem').dataset.list=JSON.stringify(rem.map(s=>msgFor(s,r)));
- renderLinks();
+ renderLinks(clsList);
 }
-function renderLinks(){let saved=[];try{saved=JSON.parse(localStorage.getItem('whack-links')||'[]')}catch(e){}const set=[...new Set(DATA.classes.map(c=>c.cls).concat(saved))];
+function renderLinks(clsList){let saved=[];try{saved=JSON.parse(localStorage.getItem('whack-links')||'[]')}catch(e){}const set=[...new Set(clsList.concat(saved))].sort(cmpCls);
  $('#lks').innerHTML=set.map(c=>{const u=base()+'?c='+encodeURIComponent(c);return `<div class="lk"><b>${esc(c)}</b><code>${esc(u)}</code><button class="btn g" data-link="${esc(u)}">複製</button></div>`}).join('')}
 
 function show(d){DATA=d;$('#demo').hidden=!d.demo;$('#loginBox').hidden=true;$('#dash').hidden=false;$('#reload').hidden=!!d.demo;$('#out').hidden=!!d.demo;
- if(!d.classes.find(c=>c.cls===cur))cur=(d.classes[0]||{}).cls||'';
- if(!d.classes.length){$('#title').textContent='還沒有學生的進度';$('#sub').textContent='學生從班級連結進入助手並登入後，這裡就會出現。';}
+ const courses=[...new Set(d.rows.map(x=>x.course))];if(!courses.includes(course))course=courses[0]||'';if(!cur)cur='*';
+ if(!courses.length){$('#title').textContent='還沒有學生的進度';$('#sub').textContent='學生從班級連結進入、登入學校帳號後，這裡就會出現。';$('#tiles').innerHTML='';$('#tb').innerHTML='';return}
  render()}
 
 async function fetchReport(){
  $('#lmsg').textContent='讀取中…';
  try{const r=await fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'report',token})});const j=await r.json();
-  if(j.ok)show(j.data);else{$('#loginBox').hidden=false;$('#dash').hidden=true;$('#lmsg').textContent={teacher:'這個帳號不是老師帳號（請在 Apps Script 的 TEACHERS 加入）',token:'登入憑證無效，請再登入一次',aud:'用戶端 ID 不符，請檢查設定',domain:'帳號未驗證'}[j.err]||('讀取失敗：'+j.err)}
+  if(j.ok)show(j.data);else{$('#loginBox').hidden=false;$('#dash').hidden=true;$('#lmsg').textContent={teacher:'這個帳號不在老師名單裡（請在 Apps Script 的 TEACHERS 加入）',token:'登入憑證無效，請再登入一次',expired:'登入已過期，請再登入一次',aud:'用戶端 ID 不符，請檢查設定',domain:'帳號未驗證'}[j.err]||('讀取失敗：'+j.err)}
  }catch(e){$('#lmsg').textContent='讀取失敗：網路或 Apps Script 網址有問題'}
 }
 function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(atob(s).split('').map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))}
 function startLogin(){
  $('#loginBox').hidden=false;
- const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
- s.onload=()=>{google.accounts.id.initialize({client_id:CFG.clientId,callback:r=>{token=r.credential;try{const p=JSON.parse(b64(token.split('.')[1]));$('#lmsg').textContent='已登入 '+p.email}catch(e){}fetchReport()},auto_select:true,ux_mode:'popup'});
+ const go=()=>{google.accounts.id.initialize({client_id:CFG.clientId,callback:r=>{token=r.credential;try{const p=JSON.parse(b64(token.split('.')[1]));$('#lmsg').textContent='已登入 '+p.email}catch(e){}fetchReport()},auto_select:true,ux_mode:'popup'});
   google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW',width:260});google.accounts.id.prompt()};
- s.onerror=()=>{$('#lmsg').textContent='無法載入 Google 登入'};document.head.appendChild(s);
+ if(window.google&&google.accounts&&google.accounts.id)return go();
+ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=go;s.onerror=()=>{$('#lmsg').textContent='無法載入 Google 登入'};document.head.appendChild(s);
 }
 
 document.addEventListener('click',e=>{const t=e.target;
+ const co=t.closest('[data-co]');if(co){course=co.dataset.co;cur='*';render();return}
  const c=t.closest('[data-c]');if(c){cur=c.dataset.c;render();return}
  const f=t.closest('[data-f]');if(f){flt=f.dataset.f;render();return}
  const th=t.closest('th[data-k]');if(th){if(sortK===th.dataset.k)sortD*=-1;else{sortK=th.dataset.k;sortD=1}render();return}
  const cp=t.closest('[data-copy]');if(cp){copy(JSON.parse($('#rem').dataset.list)[+cp.dataset.copy]);return}
  const lk=t.closest('[data-link]');if(lk){copy(lk.dataset.link);return}
 });
-$('#q').addEventListener('input',render);
+$('#q').addEventListener('input',()=>DATA&&render());
 $('#copyAll').onclick=()=>{const l=JSON.parse($('#rem').dataset.list||'[]');if(!l.length)return toast('沒有需要提醒的學生');copy(l.join('\n\n'))};
-$('#mkLink').onclick=()=>{const v=$('#newCls').value.trim().slice(0,12);if(!v||!/^[A-Za-z0-9一-鿿_-]+$/.test(v))return toast('班級只能用數字、英文或中文');let a=[];try{a=JSON.parse(localStorage.getItem('whack-links')||'[]')}catch(e){}if(!a.includes(v))a.push(v);try{localStorage.setItem('whack-links',JSON.stringify(a))}catch(e){}$('#newCls').value='';renderLinks()};
+$('#mkLink').onclick=()=>{const v=$('#newCls').value.trim().slice(0,12);if(!v||!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v))return toast('班級只能用數字、英文或中文');let a=[];try{a=JSON.parse(localStorage.getItem('whack-links')||'[]')}catch(e){}if(!a.includes(v))a.push(v);try{localStorage.setItem('whack-links',JSON.stringify(a))}catch(e){}$('#newCls').value='';render()};
 $('#reload').onclick=()=>token?fetchReport():startLogin();
 $('#out').onclick=()=>{token=null;try{google.accounts.id.disableAutoSelect()}catch(e){}$('#dash').hidden=true;$('#reload').hidden=true;$('#out').hidden=true;startLogin()};
 

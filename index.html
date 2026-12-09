@@ -176,7 +176,8 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
 .gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.gbox p{margin:4px 0}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .scroll{overflow-x:auto}
-.clsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.clsrow label{font-weight:900}.clsrow input{font:inherit;font-size:16px;width:8em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.clsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.clsrow label{font-weight:900}.clsrow input.seat{width:4.5em}
+.clsrow input{font:inherit;font-size:16px;width:8em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 </style>
 
 <div id="ph"><div><p style="font-size:44px;margin:0">📌</p><h2>助手已經浮到最上層了</h2><p>切換到 App Inventor 分頁操作即可。<br>關掉浮動視窗，助手會回到這裡。</p></div></div>
@@ -629,6 +630,7 @@ function step(d){if(st.view){st.view=null;renderPage();return}const vis=visible(
 /* ---------- 學習紀錄與 Google 同步 ---------- */
 /* 老師設定：clientId＝Google Cloud 的 OAuth 用戶端 ID；endpoint＝Apps Script 網頁應用程式網址（見 老師設定說明.md） */
 const GCFG=Object.assign({clientId:'',endpoint:'',domain:'smail.ilc.edu.tw'},window.WHACK_CFG||{});
+const COURSE='打地鼠';      // 課程名稱：老師試算表裡的課程分頁名稱
 const FAST=20;            // 一般頁停留不到 20 秒就勾完成 → 標記「太快」
 const STUDY=PAGES.filter(p=>!['overview','final'].includes(p.type));
 let enterAt=Date.now(),idToken=null,tokenExp=0,syncTimer=null,syncMsg='';
@@ -641,7 +643,7 @@ function summary(){
  const sec={};'ABCDEF'.split('').forEach(k=>{const l=STUDY.filter(p=>p.s===k);sec[k]=Math.round(l.filter(p=>st.done[p.id]).length/l.length*100)});
  const done=STUDY.filter(p=>st.done[p.id]);
  return{pct:Math.round(done.length/STUDY.length*100),sec,done:done.length,total:STUDY.length,minutes:Math.round(Object.values(st.time).reduce((a,b)=>a+b,0)/60),
-  cls:st.cls||'',fast:done.filter(p=>isFast(p.id)).length,current:PAGES[st.i].id,list:done.map(p=>p.id).join(',')};
+  course:COURSE,cls:st.cls||'',seat:st.seat||'',stations:'ABCDEF'.split('').map(k=>k+SEC[k][0]+':'+sec[k]).join('|'),fast:done.filter(p=>isFast(p.id)).length,current:PAGES[st.i].id,list:done.map(p=>p.id).join(',')};
 }
 function markDone(id,on){
  flushTime();
@@ -665,11 +667,11 @@ function onCred(r){
 }
 function logout(){idToken=null;tokenExp=0;st.user=null;save();try{google.accounts.id.disableAutoSelect()}catch(e){}renderRecord();toast('已登出')}
 function scheduleSync(){if(!GCFG.endpoint||!idToken)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,2500)}
-const ERR={cls:'請先填寫班級',token:'登入憑證無效，請重新登入',aud:'網站設定不符（請老師檢查用戶端 ID）',domain:'不是學校帳號',expired:'登入已過期，請重新登入'};
+const ERR={cls:'請先填寫班級',seat:'請先填寫座號',course:'課程名稱有誤',token:'登入憑證無效，請重新登入',aud:'網站設定不符（請老師檢查用戶端 ID）',domain:'不是學校帳號',expired:'登入已過期，請重新登入'};
 async function doSync(){
  if(!GCFG.endpoint||!idToken)return;
  if(Date.now()/1000>tokenExp-30){idToken=null;syncMsg=ERR.expired;if(st.view==='record')renderRecord();toast(syncMsg);return}
- if(!st.cls){syncMsg=ERR.cls;if(st.view==='record')renderRecord();return}
+ if(!st.cls||!st.seat){syncMsg=!st.cls?ERR.cls:ERR.seat;if(st.view==='record')renderRecord();return}
  flushTime();const ev=st.events.slice();
  try{
   const r=await fetch(GCFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:idToken,summary:summary(),events:ev})});
@@ -694,7 +696,7 @@ function renderRecord(){
  $('#card').innerHTML=`<p class="crumb">學習紀錄</p><h2>我的學習紀錄</h2>
  <div class="rsum"><div><b>${s.pct}%</b><small>完成 ${s.done}／${s.total} 頁</small></div><div><b>${Math.round(total/60)}</b><small>學習分鐘</small></div><div><b>${s.fast}</b><small>太快完成的頁</small></div></div>
  <h3>各站進度</h3>${bars}
- <h3>交給老師</h3><div class="gbox"><div class="clsrow"><label for="clsIn">班級</label><input id="clsIn" inputmode="text" maxlength="12" placeholder="例如 701" value="${st.cls||''}"><button class="btn ghost" data-act="cls">儲存</button></div>${st.cls?'':'<p class="crumb">先填班級，進度才會放進老師試算表裡你們班的分頁。從老師給的班級連結進來會自動填好。</p>'}${g}</div>
+ <h3>交給老師</h3><div class="gbox"><div class="clsrow"><label for="clsIn">班級</label><input id="clsIn" maxlength="12" placeholder="例如 701" value="${st.cls||''}"><label for="seatIn">座號</label><input id="seatIn" class="seat" inputmode="numeric" maxlength="2" placeholder="例如 5" value="${st.seat||''}"><button class="btn ghost" data-act="cls">儲存</button></div>${st.cls&&st.seat?'':'<p class="crumb">先填班級和座號，老師的名單才會照座號排好。從老師給的班級連結進來，班級會自動填好。</p>'}${g}</div>
  <h3>完成紀錄</h3>${rows?`<div class="scroll"><table class="tbl rtbl"><thead><tr><th>編號</th><th>頁面</th><th>完成時間</th><th>停留</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="crumb">還沒有完成的頁面。</p>'}
  <p class="crumb">「太快」＝在那一頁停留不到 ${FAST} 秒（複習頁 10 秒）就勾完成。老師會看到這個標記。</p>
  <div class="cp"><button class="btn" data-act="copy">複製進度摘要</button><button class="btn ghost" data-act="clear">${st.clearAsk?'再按一次確定清除':'清除這台電腦的紀錄'}</button></div>`;
@@ -703,7 +705,7 @@ function renderRecord(){
  const gb=$('#gbtn');if(gb&&GCFG.clientId&&!pip)showLogin(gb);
 }
 function openRecord(){flushTime();st.view='record';st.clearAsk=false;renderRecord();$('#nav').classList.remove('open')}
-function recordText(){const s=summary();return `打地鼠助手學習紀錄${st.cls?'｜'+st.cls+' 班':''}${st.user?'｜'+st.user.email:''}\n完成 ${s.done}/${s.total} 頁（${s.pct}%）、學習 ${s.minutes} 分鐘、太快完成 ${s.fast} 頁\n各站：${'ABCDEF'.split('').map(k=>k+SEC[k][0]+' '+s.sec[k]+'%').join('、')}\n已完成：${s.list||'無'}\n產生時間：${when(Date.now())}`}
+function recordText(){const s=summary();return `打地鼠助手學習紀錄${st.cls?'｜'+st.cls+' 班':''}${st.seat?' '+st.seat+' 號':''}${st.user?'｜'+st.user.email:''}\n完成 ${s.done}/${s.total} 頁（${s.pct}%）、學習 ${s.minutes} 分鐘、太快完成 ${s.fast} 頁\n各站：${'ABCDEF'.split('').map(k=>k+SEC[k][0]+' '+s.sec[k]+'%').join('、')}\n已完成：${s.list||'無'}\n產生時間：${when(Date.now())}`}
 
 /* ---------- 事件 ---------- */
 app.addEventListener('click',async e=>{
@@ -714,7 +716,7 @@ app.addEventListener('click',async e=>{
  const qa=t.closest('.qa');if(qa)return qa.classList.toggle('open');
  const bl=t.closest('.blocks');if(bl&&st.mem)return bl.classList.add('reveal');
  const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('已複製 '+cp.dataset.copy)}catch(err){toast('無法自動複製，請直接選取：'+cp.dataset.copy)}return}
- const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12);if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}st.cls=v;save();toast(v?'班級：'+v:'已清除班級');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
+ const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12),n=($('#seatIn').value||'').trim();if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}if(n&&!(+n>=1&&+n<=99&&/^\d+$/.test(n))){toast('座號請填 1～99 的數字');return}st.cls=v;st.seat=n?+n:'';save();toast(v?'班級 '+v+(n?'、座號 '+n:''):'已清除');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
  const dl=t.closest('[data-dl]');if(dl){const a=document.createElement('a');a.href=IMG[dl.dataset.dl];a.download=dl.dataset.dl+'.png';document.body.appendChild(a);a.click();a.remove();toast('已嘗試下載；沒反應就對圖片按右鍵另存');}
 });
 app.addEventListener('change',e=>{if(e.target.id==='chk'){const id=PAGES[st.i].id;markDone(id,e.target.checked);renderNav();if(e.target.checked)toast('完成 '+id+'！')}});
