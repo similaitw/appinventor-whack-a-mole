@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>打地鼠 App Inventor 助手</title>
 <meta name="claude:search" content="App Inventor 打地鼠（比賽版九宮格）的分段教學助手。依口訣「想、擺、抽、打、停、升」把流程圖規劃、九宮格版面、計時器抽地鼠、點擊計分、倒數結束與九計時器進階版，編成 A1-1 起一頁一個概念的步驟卡，附中文積木示意（加英文對照）、流程圖、時間軸與記憶點。可開成置頂浮動視窗，一邊操作 App Inventor 一邊看。">
+<script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -37,25 +38,27 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 nav{overflow-y:auto;border-right:1px solid var(--line);padding:10px 8px 40px;background:var(--card)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:2px 4px 10px}
 .chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;min-height:36px;padding:0 11px;font-size:14px;font-weight:700}
-.chip[aria-pressed=true]{background:var(--gd);color:var(--card);border-color:transparent}
-.sec{margin:10px 0 2px;padding:4px 8px;font-weight:900;font-size:15px;color:var(--gd)}
+.sA{--sc:light-dark(#6d4fa3,#b39ae6)}.sB{--sc:light-dark(#2563a8,#7fb2ef)}.sC{--sc:light-dark(#0f7d72,#5fd0c2)}.sD{--sc:light-dark(#b83a2e,#f08a7e)}.sE{--sc:light-dark(#b0600a,#f2a64a)}.sF{--sc:light-dark(#4d7317,#a3d257)}.sO,.sZ,.sall{--sc:var(--gd)}
+.chip{border-color:var(--sc,var(--line))}.chip[aria-pressed=true]{background:var(--sc);color:#fff;border-color:transparent}
+.sec{margin:10px 0 2px;padding:4px 8px;font-weight:900;font-size:15px;color:var(--sc,var(--gd));border-left:4px solid var(--sc,transparent)}
 .grp{font-size:13px;color:var(--mute);padding:6px 8px 2px 12px;font-weight:700}
 .it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:7px 8px 7px 16px;border-radius:8px;font-size:14px;min-height:40px}
 .it:hover{background:var(--soft)}
-.it.on{background:var(--soft);box-shadow:inset 3px 0 var(--g);font-weight:700}
-.it .id{font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--soil);min-width:44px}
+.it.on{background:var(--soft);box-shadow:inset 4px 0 var(--sc,var(--g));font-weight:700}
+.it .id{font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--sc,var(--soil));min-width:44px}
 .it .ok{margin-left:auto;color:var(--g);font-weight:900}
 main{overflow-y:auto;padding:18px clamp(14px,3vw,36px) 40px}
 .card{max-width:800px;margin:0 auto}
 .crumb{font-size:13px;color:var(--mute);font-weight:700}
-.crumb b{color:var(--soil)}
-.pid{display:inline-block;font:900 15px/1 ui-monospace,Menlo,monospace;background:var(--gold);color:#22261a;padding:6px 9px;border-radius:7px;margin-right:8px;vertical-align:4px}
+.crumb b{color:var(--sc,var(--soil))}
+.card{border-top:6px solid var(--sc,transparent);padding-top:12px;border-radius:4px}
+.pid{display:inline-block;font:900 15px/1 ui-monospace,Menlo,monospace;background:var(--sc,var(--gold));color:#fff;padding:6px 9px;border-radius:7px;margin-right:8px;vertical-align:4px}
 h2{font-size:clamp(23px,4vw,34px);line-height:1.15;margin:8px 0 10px;font-weight:900;text-wrap:balance}
 .why{font-size:17px;margin:0 0 14px;padding:10px 14px;background:var(--soft);border-radius:10px}
-h3{font-size:15px;margin:18px 0 6px;color:var(--gd)}
+h3{font-size:15px;margin:18px 0 6px;color:var(--sc,var(--gd))}
 ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
 ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 38px}
-ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--gd);color:var(--card);font-weight:900;font-size:14px;display:grid;place-items:center}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--sc,var(--gd));color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center}
 kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 .memo{margin:16px 0;padding:12px 14px 12px 50px;border-radius:12px;background:light-dark(#fff4d4,#3a3015);position:relative}
 .memo::before{content:"記";position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:8px;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
@@ -148,8 +151,9 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
 /* 首頁、複習 */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px;align-items:center}
 .road{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0}
-.stn{border:0;border-radius:14px;padding:10px 2px;text-align:center;background:var(--card);border-bottom:4px solid var(--soil);color:var(--ink);box-shadow:0 1px 0 var(--line)}
-.stn b{display:block;font-size:28px;line-height:1.1;font-weight:900;color:var(--gd)}
+.stn{border:0;border-radius:14px;padding:10px 2px;text-align:center;background:var(--card);border-bottom:5px solid var(--sc);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.stn b{display:block;font-size:28px;line-height:1.1;font-weight:900;color:var(--sc)}
+.stn .lt{color:var(--sc)!important}
 .stn small{display:block;font-size:12px;color:var(--mute);font-weight:700}
 .stn .lt{font:900 13px ui-monospace,Menlo,monospace;color:var(--soil)}
 .whens{display:grid;gap:8px;margin:10px 0}
@@ -162,6 +166,17 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
 .qa .q::before{content:"Q ";font-weight:900;color:var(--soil)}
 .src a{color:var(--gd);font-weight:700}
 @media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}.hero .phone{display:none}.road{grid-template-columns:repeat(3,minmax(0,1fr))}.stn b{font-size:24px}}
+.rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.rsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.rsum b{display:block;font-size:clamp(24px,5vw,34px);line-height:1.1;color:var(--gd)}.rsum small{font-size:13px;color:var(--mute);font-weight:700}
+.rb{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:6px 0;font-weight:700}
+.rk{color:var(--sc)}.rt{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.rt i{display:block;height:100%;background:var(--sc);border-radius:7px}.rp{text-align:right;font-variant-numeric:tabular-nums}
+.rid{color:var(--sc)}.fast{display:inline-block;background:#c8553d;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:900}
+.rtbl td:first-child{white-space:nowrap}.rtbl td:nth-child(3),.rtbl td:nth-child(4){white-space:nowrap;font-size:14px}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.gbox p{margin:4px 0}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.scroll{overflow-x:auto}
+.clsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.clsrow label{font-weight:900}.clsrow input{font:inherit;font-size:16px;width:8em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 </style>
 
 <div id="ph"><div><p style="font-size:44px;margin:0">📌</p><h2>助手已經浮到最上層了</h2><p>切換到 App Inventor 分頁操作即可。<br>關掉浮動視窗，助手會回到這裡。</p></div></div>
@@ -171,6 +186,7 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
   <button class="tb" id="menuBtn" aria-label="目錄">☰ 目錄</button>
   <h1>打地鼠助手<small>App Inventor 比賽版・想擺抽打停升</small></h1>
   <button class="tb" id="enBtn" aria-pressed="true" title="積木旁顯示英文介面對照">英</button>
+  <button class="tb" id="recBtn" title="我的學習紀錄">紀錄</button>
   <button class="tb" id="memBtn" aria-pressed="false" title="先遮住積木，自己回想後再看">記憶</button>
   <button class="tb" id="floatBtn" title="開成置頂浮動視窗">📌 浮動</button>
   <div class="prog" aria-hidden="true"><i id="bar"></i></div>
@@ -500,10 +516,12 @@ const PAGES=[
 const app=document.getElementById('app');
 const $=s=>app.querySelector(s);
 const KEY='whack-helper-v2';
-let st={i:0,done:{},filter:'all',mem:false,en:true};
+let st={i:0,done:{},filter:'all',mem:false,en:true,time:{},rec:{},events:[],user:null,view:null};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 if(!(st.i>=0&&st.i<PAGES.length))st.i=0;
+{let c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}c=c.trim().slice(0,12);if(/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(c))st.cls=c;}
+st.view=null;st.time=st.time||{};st.rec=st.rec||{};st.events=st.events||[];
 
 /* ---------- 圖片 ---------- */
 function drawPNG(mole){
@@ -528,14 +546,14 @@ const IMG={hole:drawPNG(false),mole:drawPNG(true)};
 /* ---------- 畫面 ---------- */
 const visible=()=>PAGES.map((p,i)=>i).filter(i=>st.filter==='all'||PAGES[i].s===st.filter);
 function renderNav(){
- const chips=['all','A','B','C','D','E','F'].map(k=>`<button class="chip" data-f="${k}" aria-pressed="${st.filter===k}">${k==='all'?'全部':k+' '+SEC[k][0]}</button>`).join('');
+ const chips=['all','A','B','C','D','E','F'].map(k=>`<button class="chip s${k}" data-f="${k}" aria-pressed="${st.filter===k}">${k==='all'?'全部':k+' '+SEC[k][0]}</button>`).join('');
  let h=`<div class="chips">${chips}</div>`,ls='',lg='';
  PAGES.forEach((p,i)=>{
   if(st.filter!=='all'&&p.s!==st.filter)return;
-  if(p.s!==ls){h+=`<div class="sec">${'ABCDEF'.includes(p.s)?p.s+'　':''}${SEC[p.s]}</div>`;ls=p.s;lg=''}
+  if(p.s!==ls){h+=`<div class="sec s${p.s}">${'ABCDEF'.includes(p.s)?p.s+'　':''}${SEC[p.s]}</div>`;ls=p.s;lg=''}
   if(p.g!==lg&&GRP[p.g]){h+=`<div class="grp">${GRP[p.g]}</div>`;lg=p.g}
   const t=p.type==='overview'?'六站路線圖':p.title;
-  h+=`<button class="it ${i===st.i?'on':''}" data-i="${i}"><span class="id">${p.id}</span><span>${t}</span>${st.done[p.id]?'<span class="ok">✓</span>':''}</button>`;
+  h+=`<button class="it s${p.s} ${i===st.i&&!st.view?'on':''}" data-i="${i}"><span class="id">${p.id}</span><span>${t}</span>${st.done[p.id]?'<span class="ok">✓</span>':''}</button>`;
  });
  $('#nav').innerHTML=h;
  const ps=PAGES.filter(p=>!['overview','final'].includes(p.type));
@@ -545,7 +563,7 @@ function overview(){
  const stops=[['A','想','畫流程圖'],['B','擺','擺九宮格'],['C','抽','每秒抽'],['D','打','打中加分'],['E','停','開始倒數'],['F','升','進階 V2']];
  return `<p class="crumb">開始</p><h2>打地鼠六個字：想、擺、抽、打、停、升</h2>
  <div class="hero"><div><p class="why" style="margin:0">先<b>想</b>好流程圖，<b>擺</b>出九宮格，計時器每秒<b>抽</b>一隻地鼠，玩家<b>打</b>中加分，時間到就<b>停</b>，最後<b>升</b>級成好幾隻同時出現的 V2。每一站拆成 A1-1、A1-2…一頁只學一件事。</p></div>${PHONE(7)}</div>
- <div class="road">${stops.map(s=>`<button class="stn" data-jump="${s[0]}"><span class="lt">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small></button>`).join('')}</div>
+ <div class="road">${stops.map(s=>`<button class="stn s${s[0]}" data-jump="${s[0]}"><span class="lt">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small></button>`).join('')}</div>
  <h3>整個遊戲只有四個「當…就…」</h3>
  <div class="whens">
   <div class="when"><span class="n">1</span><div><em>當</em> 按下開始 → 開狀態、開計時、關開始鈕 <small>（E1）</small></div></div>
@@ -554,7 +572,7 @@ function overview(){
   <div class="when"><span class="n">4</span><div><em>當</em> 遊戲計時器響 → 減一秒，到 0 就關計時、關狀態、開按鈕 <small>（E2）</small></div></div>
  </div>
  <h3>怎麼用這個助手</h3>
- <ol class="steps"><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」，下次打開會記得進度。</li></ol>
+ <ol class="steps"><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的學習紀錄，用學校 Google 帳號登入就會自動交給老師。</li></ol>
  <p class="crumb src">參考影片（楊智超老師）：<a href="https://www.youtube.com/watch?v=RtalJybYKJ8" target="_blank" rel="noopener">115 宜蘭縣科技競賽 APP 打地鼠示範教學</a>、<a href="https://www.youtube.com/watch?v=qpCgt7GYXk8" target="_blank" rel="noopener">打地鼠解題參考（含 V2）</a></p>`;
 }
 function finalPage(){
@@ -596,30 +614,112 @@ function renderPage(){
   if(p.vid)h+=`<div class="vid"><b>對照影片：</b>${p.vid}</div>`;
   h+=`<label class="done"><input type="checkbox" id="chk" ${st.done[p.id]?'checked':''}> 這一頁我做完了／記住了</label>`;
  }
+ $('#card').className='card s'+p.s;
  $('#card').innerHTML=h;
- $('#main').scrollTop=0;
+ $('#main').scrollTop=0;enterAt=Date.now();
  const vis=visible(),k=vis.indexOf(st.i),pv=vis[k-1],nx=vis[k+1];
  $('#prev').disabled=pv===undefined;$('#next').disabled=nx===undefined;
  $('#prev').textContent=pv===undefined?'← 上一頁':'← '+PAGES[pv].id;
  $('#next').textContent=nx===undefined?'這段結束':PAGES[nx].id+' →';
  renderNav();
 }
-function go(i){st.i=i;save();renderPage();$('#nav').classList.remove('open')}
-function step(d){const vis=visible(),k=vis.indexOf(st.i),t=vis[k+d];if(t!==undefined)go(t)}
+function go(i){flushTime();st.view=null;st.i=i;save();renderPage();scheduleSync();$('#nav').classList.remove('open')}
+function step(d){if(st.view){st.view=null;renderPage();return}const vis=visible(),k=vis.indexOf(st.i),t=vis[k+d];if(t!==undefined)go(t)}
+
+/* ---------- 學習紀錄與 Google 同步 ---------- */
+/* 老師設定：clientId＝Google Cloud 的 OAuth 用戶端 ID；endpoint＝Apps Script 網頁應用程式網址（見 老師設定說明.md） */
+const GCFG=Object.assign({clientId:'',endpoint:'',domain:'smail.ilc.edu.tw'},window.WHACK_CFG||{});
+const FAST=20;            // 一般頁停留不到 20 秒就勾完成 → 標記「太快」
+const STUDY=PAGES.filter(p=>!['overview','final'].includes(p.type));
+let enterAt=Date.now(),idToken=null,tokenExp=0,syncTimer=null,syncMsg='';
+function flushTime(){const p=PAGES[st.i];if(!p||st.view)return;const now=Date.now();const d=Math.min(now-enterAt,600000);if(d>0&&!document.hidden){st.time[p.id]=(st.time[p.id]||0)+d/1000}enterAt=now}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushTime();save()}else enterAt=Date.now()});
+const isFast=id=>{const r=st.rec[id];if(!r)return false;const p=PAGES.find(x=>x.id===id);return r.sec<(p&&p.type==='quiz'?10:FAST)};
+const mmss=s=>{s=Math.round(s||0);return s<60?s+' 秒':Math.floor(s/60)+' 分 '+(s%60)+' 秒'};
+const when=ts=>ts>1?new Date(ts).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'（舊紀錄）';
+function summary(){
+ const sec={};'ABCDEF'.split('').forEach(k=>{const l=STUDY.filter(p=>p.s===k);sec[k]=Math.round(l.filter(p=>st.done[p.id]).length/l.length*100)});
+ const done=STUDY.filter(p=>st.done[p.id]);
+ return{pct:Math.round(done.length/STUDY.length*100),sec,done:done.length,total:STUDY.length,minutes:Math.round(Object.values(st.time).reduce((a,b)=>a+b,0)/60),
+  cls:st.cls||'',fast:done.filter(p=>isFast(p.id)).length,current:PAGES[st.i].id,list:done.map(p=>p.id).join(',')};
+}
+function markDone(id,on){
+ flushTime();
+ if(on){st.done[id]=Date.now();st.rec[id]={at:st.done[id],sec:Math.round(st.time[id]||0)};st.events.push({id,at:st.done[id],sec:st.rec[id].sec,fast:isFast(id)})}
+ else{delete st.done[id];delete st.rec[id];st.events.push({id,at:Date.now(),sec:0,undo:true})}
+ save();scheduleSync();
+}
+/* Google 登入（只限學校網域） */
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(atob(s).split('').map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))};
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
+async function showLogin(el){
+ try{await loadGIS()}catch(e){el.textContent='無法載入 Google 登入，請確認網路。';return}
+ google.accounts.id.initialize({client_id:GCFG.clientId,callback:onCred,auto_select:false,ux_mode:'popup',context:'signin'});
+ google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW',width:260});
+}
+function onCred(r){
+ let p;try{p=JSON.parse(b64(r.credential.split('.')[1]))}catch(e){toast('登入資料讀取失敗');return}
+ if(p.hd!==GCFG.domain){toast('請改用 @'+GCFG.domain+' 的學校帳號登入');return}
+ idToken=r.credential;tokenExp=p.exp;st.user={email:p.email,name:p.name||''};save();toast('已登入 '+p.email);
+ if(st.view==='record')renderRecord();doSync();
+}
+function logout(){idToken=null;tokenExp=0;st.user=null;save();try{google.accounts.id.disableAutoSelect()}catch(e){}renderRecord();toast('已登出')}
+function scheduleSync(){if(!GCFG.endpoint||!idToken)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,2500)}
+const ERR={cls:'請先填寫班級',token:'登入憑證無效，請重新登入',aud:'網站設定不符（請老師檢查用戶端 ID）',domain:'不是學校帳號',expired:'登入已過期，請重新登入'};
+async function doSync(){
+ if(!GCFG.endpoint||!idToken)return;
+ if(Date.now()/1000>tokenExp-30){idToken=null;syncMsg=ERR.expired;if(st.view==='record')renderRecord();toast(syncMsg);return}
+ if(!st.cls){syncMsg=ERR.cls;if(st.view==='record')renderRecord();return}
+ flushTime();const ev=st.events.slice();
+ try{
+  const r=await fetch(GCFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:idToken,summary:summary(),events:ev})});
+  const j=await r.json();
+  if(j.ok){st.events=st.events.slice(ev.length);st.lastSync=Date.now();save();syncMsg='已同步到老師的試算表（'+when(st.lastSync)+'）'}
+  else{syncMsg='同步失敗：'+(ERR[j.err]||j.err);if(j.err==='token'||j.err==='expired')idToken=null}
+ }catch(e){syncMsg='同步失敗：網路有問題，稍後會再試'}
+ if(st.view==='record')renderRecord();
+}
+setInterval(()=>{if(idToken){flushTime();save();doSync()}},180000);
+/* 紀錄頁 */
+function renderRecord(){
+ const s=summary();const total=Object.values(st.time).reduce((a,b)=>a+b,0);
+ const bars='ABCDEF'.split('').map(k=>`<div class="rb s${k}"><span class="rk">${k} ${SEC[k][0]}</span><span class="rt"><i style="width:${s.sec[k]}%"></i></span><span class="rp">${s.sec[k]}%</span></div>`).join('');
+ const rows=STUDY.filter(p=>st.done[p.id]).sort((a,b)=>st.done[a.id]-st.done[b.id]).map(p=>{const r=st.rec[p.id]||{};const f=isFast(p.id);
+  return `<tr class="s${p.s}"><td><b class="rid">${p.id}</b></td><td>${p.title}</td><td>${when(st.done[p.id])}</td><td>${r.sec!==undefined?mmss(r.sec):'—'}${f?' <span class="fast">太快</span>':''}</td></tr>`}).join('');
+ let g='';
+ if(!GCFG.clientId||!GCFG.endpoint)g=`<p class="crumb">老師還沒有設定雲端紀錄，目前進度只存在這台電腦的瀏覽器。</p>`;
+ else if(idToken&&st.user)g=`<p>已登入：<b>${st.user.email}</b></p><p class="crumb">${syncMsg||'進度會自動同步到老師的試算表。'}${st.events.length?'（還有 '+st.events.length+' 筆等待上傳）':''}</p><div class="cp"><button class="btn" data-act="sync">立即同步</button><button class="btn ghost" data-act="logout">登出</button></div>`;
+ else g=`<p>用學校 Google 帳號（@${GCFG.domain}）登入，進度會自動交給老師。</p>${st.user?`<p class="crumb">上次登入：${st.user.email}。登入有效 1 小時，過期後請再按一次。${st.events.length?'有 '+st.events.length+' 筆進度等待上傳。':''}</p>`:''}${syncMsg?`<p class="crumb">${syncMsg}</p>`:''}<div id="gbtn"></div>${pip?'<p class="crumb">請先收回浮動視窗再登入。</p>':''}`;
+ $('#card').className='card sO';
+ $('#card').innerHTML=`<p class="crumb">學習紀錄</p><h2>我的學習紀錄</h2>
+ <div class="rsum"><div><b>${s.pct}%</b><small>完成 ${s.done}／${s.total} 頁</small></div><div><b>${Math.round(total/60)}</b><small>學習分鐘</small></div><div><b>${s.fast}</b><small>太快完成的頁</small></div></div>
+ <h3>各站進度</h3>${bars}
+ <h3>交給老師</h3><div class="gbox"><div class="clsrow"><label for="clsIn">班級</label><input id="clsIn" inputmode="text" maxlength="12" placeholder="例如 701" value="${st.cls||''}"><button class="btn ghost" data-act="cls">儲存</button></div>${st.cls?'':'<p class="crumb">先填班級，進度才會放進老師試算表裡你們班的分頁。從老師給的班級連結進來會自動填好。</p>'}${g}</div>
+ <h3>完成紀錄</h3>${rows?`<div class="scroll"><table class="tbl rtbl"><thead><tr><th>編號</th><th>頁面</th><th>完成時間</th><th>停留</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="crumb">還沒有完成的頁面。</p>'}
+ <p class="crumb">「太快」＝在那一頁停留不到 ${FAST} 秒（複習頁 10 秒）就勾完成。老師會看到這個標記。</p>
+ <div class="cp"><button class="btn" data-act="copy">複製進度摘要</button><button class="btn ghost" data-act="clear">${st.clearAsk?'再按一次確定清除':'清除這台電腦的紀錄'}</button></div>`;
+ $('#prev').disabled=false;$('#prev').textContent='← 回到 '+PAGES[st.i].id;$('#next').disabled=true;$('#next').textContent='學習紀錄';
+ $('#main').scrollTop=0;renderNav();
+ const gb=$('#gbtn');if(gb&&GCFG.clientId&&!pip)showLogin(gb);
+}
+function openRecord(){flushTime();st.view='record';st.clearAsk=false;renderRecord();$('#nav').classList.remove('open')}
+function recordText(){const s=summary();return `打地鼠助手學習紀錄${st.cls?'｜'+st.cls+' 班':''}${st.user?'｜'+st.user.email:''}\n完成 ${s.done}/${s.total} 頁（${s.pct}%）、學習 ${s.minutes} 分鐘、太快完成 ${s.fast} 頁\n各站：${'ABCDEF'.split('').map(k=>k+SEC[k][0]+' '+s.sec[k]+'%').join('、')}\n已完成：${s.list||'無'}\n產生時間：${when(Date.now())}`}
 
 /* ---------- 事件 ---------- */
 app.addEventListener('click',async e=>{
  const t=e.target;
  const it=t.closest('.it');if(it)return go(+it.dataset.i);
- const ch=t.closest('.chip');if(ch){st.filter=ch.dataset.f;const vis=visible();if(!vis.includes(st.i))st.i=vis[0];save();renderPage();return}
- const j=t.closest('[data-jump]');if(j){st.filter=j.dataset.jump;st.i=PAGES.findIndex(p=>p.s===j.dataset.jump);save();renderPage();return}
+ const ch=t.closest('.chip');if(ch){flushTime();st.view=null;st.filter=ch.dataset.f;const vis=visible();if(!vis.includes(st.i))st.i=vis[0];save();renderPage();return}
+ const j=t.closest('[data-jump]');if(j){flushTime();st.filter=j.dataset.jump;st.i=PAGES.findIndex(p=>p.s===j.dataset.jump);save();renderPage();return}
  const qa=t.closest('.qa');if(qa)return qa.classList.toggle('open');
  const bl=t.closest('.blocks');if(bl&&st.mem)return bl.classList.add('reveal');
  const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('已複製 '+cp.dataset.copy)}catch(err){toast('無法自動複製，請直接選取：'+cp.dataset.copy)}return}
+ const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12);if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}st.cls=v;save();toast(v?'班級：'+v:'已清除班級');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
  const dl=t.closest('[data-dl]');if(dl){const a=document.createElement('a');a.href=IMG[dl.dataset.dl];a.download=dl.dataset.dl+'.png';document.body.appendChild(a);a.click();a.remove();toast('已嘗試下載；沒反應就對圖片按右鍵另存');}
 });
-app.addEventListener('change',e=>{if(e.target.id==='chk'){const id=PAGES[st.i].id;if(e.target.checked)st.done[id]=1;else delete st.done[id];save();renderNav();if(e.target.checked)toast('完成 '+id+'！')}});
+app.addEventListener('change',e=>{if(e.target.id==='chk'){const id=PAGES[st.i].id;markDone(id,e.target.checked);renderNav();if(e.target.checked)toast('完成 '+id+'！')}});
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+$('#recBtn').onclick=openRecord;
 $('#menuBtn').onclick=()=>$('#nav').classList.toggle('open');
 const applyFlags=()=>{app.classList.toggle('mem',st.mem);app.classList.toggle('noen',!st.en);$('#memBtn').setAttribute('aria-pressed',st.mem);$('#enBtn').setAttribute('aria-pressed',st.en)};
 $('#memBtn').onclick=()=>{st.mem=!st.mem;save();applyFlags();renderPage()};
