@@ -5,7 +5,7 @@
  * 兩個都留空時，學生頁只存本機進度，老師頁顯示示範資料。設定步驟見「老師設定說明.md」。
  */
 window.WHACK_CFG = {
-  clientId: '',
+  clientId: '292040258658-jubp6djtac4utunb3s1m8u69lh1uj7pk.apps.googleusercontent.com',
   endpoint: '',
   domain: 'smail.ilc.edu.tw'
 };
