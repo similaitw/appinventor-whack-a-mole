@@ -175,6 +175,15 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
 .rtbl td:first-child{white-space:nowrap}.rtbl td:nth-child(3),.rtbl td:nth-child(4){white-space:nowrap;font-size:14px}
 .gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.gbox p{margin:4px 0}
 .btn.ghost{background:var(--soft);color:var(--ink)}
+.simbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--sc,var(--gd));background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;margin:0 0 16px;font-weight:700}
+.simbtn .ic{font-size:30px;line-height:1}
+.simbtn b{display:block;color:var(--sc,var(--gd));font-size:17px}
+.simbtn small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.simbtn:hover{background:var(--soft)}
+#simov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;padding:12px}
+#simov.show{display:block}
+#simov iframe{width:100%;height:100%;border:0;border-radius:12px;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+@media (max-width:600px){#simov{padding:0}#simov iframe{border-radius:0}}
 .scroll{overflow-x:auto}
 .clsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.clsrow label{font-weight:900}.clsrow input.seat{width:4.5em}
 .clsrow input{font:inherit;font-size:16px;width:8em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -201,6 +210,7 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
   <button class="nb nx" id="next">下一頁 →</button>
  </footer>
  <div id="toast" role="status"></div>
+ <div id="simov" role="dialog" aria-label="App Inventor 模擬器"></div>
 </div>
 
 <script>
@@ -301,6 +311,8 @@ const SEC={O:'開始',A:'想｜先畫流程圖',B:'擺｜擺九宮格',C:'抽｜
 const GRP={A0:'A0 流程圖符號',A1:'A1 規則拆解',A2:'A2 流程圖與時間軸',B1:'B1 專案與資訊列',B2:'B2 九宮格',B3:'B3 開始按鈕與計時器',C1:'C1 準備格子（變數）',C2:'C2 抽地鼠計時器',D1:'D1 按鈕被點選',E1:'E1 開始按鈕',E2:'E2 遊戲倒數',E3:'E3 測試',F1:'F1 換成圖片',F2:'F2 九個計時器',F3:'F3 開始、點擊、結束'};
 
 /* ---------- 頁面內容 ---------- */
+/* 有動態示範（sim.html）的頁面 */
+const SIMP=new Set(['B1-1','B1-2','B2-1','B2-2','B3-1','B3-2','C1-1','C1-2','C2-1','C2-2','C2-3','C2-4','D1-1','D1-2','D1-3','D1-4','E1-1','E1-2','E2-1','E2-2']);
 const PAGES=[
 {id:'總覽',g:'O',s:'O',type:'overview'},
 
@@ -573,7 +585,7 @@ function overview(){
   <div class="when"><span class="n">4</span><div><em>當</em> 遊戲計時器響 → 減一秒，到 0 就關計時、關狀態、開按鈕 <small>（E2）</small></div></div>
  </div>
  <h3>怎麼用這個助手</h3>
- <ol class="steps"><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的學習紀錄，用學校 Google 帳號登入就會自動交給老師。</li></ol>
+ <ol class="steps"><li>B～E 每一頁都有 <kbd>🎬 看動態示範</kbd>：在模擬的 App Inventor 裡看游標一步一步做，看完可以按「換我做」自己拼拼看，再到真的 App Inventor 照做。</li><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的學習紀錄，用學校 Google 帳號登入就會自動交給老師。</li></ol>
  <p class="crumb src">參考影片（楊智超老師）：<a href="https://www.youtube.com/watch?v=RtalJybYKJ8" target="_blank" rel="noopener">115 宜蘭縣科技競賽 APP 打地鼠示範教學</a>、<a href="https://www.youtube.com/watch?v=qpCgt7GYXk8" target="_blank" rel="noopener">打地鼠解題參考（含 V2）</a></p>`;
 }
 function finalPage(){
@@ -604,6 +616,7 @@ function renderPage(){
    h+=`<p class="why">先自己回答，再點題目看答案。答不出來的，回到那一節再看一次。</p>`+p.qa.map(q=>`<button class="qa"><div class="q">${q[0]}</div><div class="a">${q[1]}</div></button>`).join('');
   }else{
    h+=`<p class="why">${p.why}</p>`;
+   if(SIMP.has(p.id))h+=`<button class="simbtn" data-sim="${p.id}"><span class="ic">🎬</span><span><b>看動態示範</b><small>在模擬的 App Inventor 裡，游標一步一步拖積木、改屬性給你看；看完還能「換我做」自己練習</small></span></button>`;
    if(p.extra)h+=p.extra;
    h+=`<h3>操作步驟</h3><ol class="steps">${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`;
    if(p.type==='emoji')h+=`<div class="cp"><button class="btn" data-copy="🐭">複製 🐭 地鼠</button><button class="btn" data-copy="🕳️">複製 🕳️ 地洞</button></div>`;
@@ -715,6 +728,7 @@ app.addEventListener('click',async e=>{
  const j=t.closest('[data-jump]');if(j){flushTime();st.filter=j.dataset.jump;st.i=PAGES.findIndex(p=>p.s===j.dataset.jump);save();renderPage();return}
  const qa=t.closest('.qa');if(qa)return qa.classList.toggle('open');
  const bl=t.closest('.blocks');if(bl&&st.mem)return bl.classList.add('reveal');
+ const sm=t.closest('[data-sim]');if(sm)return openSim(sm.dataset.sim);
  const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('已複製 '+cp.dataset.copy)}catch(err){toast('無法自動複製，請直接選取：'+cp.dataset.copy)}return}
  const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12),n=($('#seatIn').value||'').trim();if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}if(n&&!(+n>=1&&+n<=99&&/^\d+$/.test(n))){toast('座號請填 1～99 的數字');return}st.cls=v;st.seat=n?+n:'';save();toast(v?'班級 '+v+(n?'、座號 '+n:''):'已清除');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
  const dl=t.closest('[data-dl]');if(dl){const a=document.createElement('a');a.href=IMG[dl.dataset.dl];a.download=dl.dataset.dl+'.png';document.body.appendChild(a);a.click();a.remove();toast('已嘗試下載；沒反應就對圖片按右鍵另存');}
@@ -729,6 +743,15 @@ $('#enBtn').onclick=()=>{st.en=!st.en;save();applyFlags()};
 const onKey=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
 document.addEventListener('keydown',onKey);
 let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- 動態示範（模擬器） ---------- */
+function openSim(id){
+ const url='sim.html?p='+encodeURIComponent(id);
+ if(pip){try{window.open(url+'&play=1','whackSim')}catch(e){}toast('動態示範開在另一個分頁');return}
+ const ov=$('#simov');ov.innerHTML=`<iframe src="${url}&embed=1" title="App Inventor 模擬器：${id}" allow="clipboard-write"></iframe>`;ov.classList.add('show');
+}
+function closeSim(){const ov=$('#simov');ov.classList.remove('show');ov.innerHTML=''}
+window.addEventListener('message',e=>{if(e.data&&e.data.sim==='close')closeSim()});
 
 /* ---------- 置頂浮動視窗 ---------- */
 let pip=null;const ph=document.getElementById('ph');
