@@ -103,15 +103,20 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
 </style>
 <style>
 /* 流程圖、時間軸、九宮格 */
-.fcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:10px 0}
-.fc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center}
-.fct{font-weight:900;color:var(--soil);font-size:14px;margin-bottom:8px;align-self:flex-start}
-.nd{width:100%;max-width:240px;text-align:center;padding:8px 10px;font-size:14px;line-height:1.4;background:light-dark(#fbe3bf,#4a3a1e);border:2px solid light-dark(#e0a64f,#a77a33);color:var(--ink)}
-.nd.s{border-radius:999px;font-weight:900}
-.nd.p{border-radius:6px}
-.nd.d{clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);border:0;background:light-dark(#f4c77d,#6a4f22);padding:10px 22px;font-weight:700}
-.nd small{display:block;color:var(--mute);font-weight:700;font-size:12px}
-.ar{font-size:13px;color:var(--mute);font-weight:700;line-height:1.6}
+.fcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:10px 0}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fct{font-weight:900;color:var(--soil);font-size:14px;margin-bottom:6px}
+.fsv{width:100%;height:auto;display:block;max-width:420px;margin:0 auto}
+.fsv.lg{max-width:560px;margin:8px 0}
+.fsv text{font:600 13px "Noto Sans TC",sans-serif;fill:var(--ink)}
+.fsv .fl{font-size:12px;font-weight:900;fill:#c0392b}
+.fsv .fb{font-size:15px;font-weight:900}.fsv .fm{font-size:12px;fill:var(--mute)}
+.fsv .s{stroke-width:1.6}
+.fsv .term{fill:light-dark(#ece4f7,#3a3150);stroke:light-dark(#8a6fb8,#a58fd0)}
+.fsv .proc{fill:light-dark(#fbe3bf,#4a3a1e);stroke:light-dark(#d18f33,#b3843a)}
+.fsv .dec{fill:light-dark(#f6d38e,#6a4f22);stroke:light-dark(#b8862a,#d2a54a)}
+.fsv .io{fill:light-dark(#dcefc4,#2f4219);stroke:light-dark(#6f9a2f,#8fb84f)}
+.fsv .fe{fill:none;stroke:var(--mute);stroke-width:1.6}.fsv .fh{fill:var(--mute)}
 .tlw{overflow-x:auto;margin:10px 0}.tlw .tl{margin:0}
 .tl{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
 .tl text{font:600 13px "Noto Sans TC",sans-serif;fill:var(--ink)}
@@ -226,12 +231,49 @@ const imgSet=(n,f,c)=>set(B+n,'圖像','Image',txt(f),c);
 const t1a=c=>ifb(op(gv('地鼠時間1'),'=',num(0)),setg('地鼠時間1',rnd(num(1),num(3))),setg('地鼠時間1',op(gv('地鼠時間1'),'−',num(1)))+(c==='part2'?ifb(op(gv('地鼠時間1'),'=',num(0)),ifb(imgEq(1,'hole.png'),imgSet(1,'mole.png'),imgSet(1,'hole.png')),undefined,H):''),c==='part2'?'':c);
 
 /* ---------- 流程圖與時間軸 ---------- */
-const fc=(title,nodes)=>`<div class="fc"><div class="fct">${title}</div>${nodes.map((n,i)=>{const [t,x,s]=n;const ar=i?`<div class="ar">${nodes[i-1][0]==='d'?'是 ↓':'↓'}</div>`:'';return ar+`<div class="nd ${t}">${x}${s?`<small>${s}</small>`:''}</div>`}).join('')}</div>`;
-const FC_START=fc('流程 ① 按下開始',[['s','按鈕_START 被點選'],['p','遊戲狀態 = 1'],['p','打開 遊戲計時器、抽地鼠計時器'],['p','開始按鈕先關掉（不能連按）'],['s','等計時器響']]);
-const FC_GAME=fc('流程 ② 遊戲計時器（每 1 秒）',[['s','計時器_遊戲時間 響'],['p','遊戲時間 減 1，顯示在標籤'],['d','時間 ≤ 0 嗎？','否 → 等下一秒'],['p','關掉遊戲計時器，遊戲狀態 = 0'],['p','開始按鈕打開，可以再玩'],['s','結束']]);
-const FC_PICK=fc('流程 ③ 抽地鼠計時器（每 1 秒）',[['s','計時器_抽地鼠 響'],['p','九個按鈕全部變回地洞'],['d','遊戲狀態 = 1 嗎？','否 → 什麼都不抽'],['p','隨機取 1～9 當地鼠號碼'],['p','那個號碼的按鈕變成地鼠'],['p','九個按鈕全部打開（可以被點）']]);
-const FC_HIT=fc('流程 ④ 地鼠按鈕被點擊',[['s','按鈕_地鼠N 被點選'],['d','遊戲狀態 = 1 嗎？','否 → 不理它'],['d','地鼠號碼 = N 嗎？','否 → 打到空洞，不加分'],['p','分數 加 1，顯示在標籤'],['p','這個按鈕關掉（避免重複點）']]);
-const FC_V2=fc('V2 流程：計時器N（每 1 秒）',[['s','計時器N 響'],['d','地鼠時間N = 0 嗎？','否 → 地鼠時間N 減 1'],['p','重新抽 1～3 秒當倒數'],['s','下一秒繼續']])+fc('V2 流程：減到 0 時',[['s','地鼠時間N 剛減到 0'],['d','按鈕N 現在是地洞嗎？','否 → 換回地洞 hole.png'],['p','換成地鼠 mole.png'],['s','再抽新的秒數']])+fc('V2 流程：按鈕N 被點擊',[['s','按鈕N 被點選'],['d','圖像是 mole.png 嗎？','否 → 不理它'],['p','分數 加 1，顯示'],['p','換回地洞，地鼠時間N = 0']]);
+/* 標準符號（ISO 5807）：term 起止＝膠囊、proc 處理＝長方形、io 輸入輸出＝平行四邊形、dec 判斷＝菱形 */
+let FCN=0;
+const uw=ch=>/[\x00-\x7f]/.test(ch)?0.55:1;
+function wrap(s,max){const toks=s.match(/[A-Za-z0-9_.\-]+|\s+|./gu)||[];const out=[];let cur='',w=0;for(const t of toks){const tw=[...t].reduce((a,c)=>a+uw(c),0);if(w+tw>max&&cur.trim()){out.push(cur.trim());cur='';w=0;if(/^\s+$/.test(t))continue}cur+=t;w+=tw}if(cur.trim())out.push(cur.trim());return out}
+const NH=(t,l)=>t==='dec'?Math.max(66,l*16+40):Math.max(34,l*16+16);
+function shape(t,x,y,w,h,lines){
+ let s;
+ if(t==='term')s=`<rect class="s term" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}"/>`;
+ else if(t==='io')s=`<polygon class="s io" points="${x+12},${y} ${x+w},${y} ${x+w-12},${y+h} ${x},${y+h}"/>`;
+ else if(t==='dec')s=`<polygon class="s dec" points="${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}"/>`;
+ else s=`<rect class="s proc" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+ const y0=y+h/2-(lines.length-1)*8+5;
+ return s+lines.map((l,i)=>`<text x="${x+w/2}" y="${y0+i*16}" text-anchor="middle">${l}</text>`).join('');
+}
+function flow(title,nodes){
+ const id='fa'+(++FCN),CX=120,MW=200,R=CX+MW/2,SX=252,SW=120;
+ let y=12,lane=0,g='',prev=null;const pos={};
+ const ar=d=>`<path d="${d}" class="fe" marker-end="url(#${id})"/>`;
+ const lab=(x,yy,t,a='start')=>`<text x="${x}" y="${yy}" class="fl" text-anchor="${a}">${t}</text>`;
+ nodes.forEach(n=>{
+  const lines=wrap(n.x,n.t==='dec'?8.5:12.5),h=NH(n.t,lines.length);
+  const sd=n.side&&n.side.nodes?n.side.nodes.map(m=>{const l=wrap(m.x,7.4);return{...m,l,h:NH(m.t,l.length)}}):null;
+  if(sd&&lane)y=Math.max(y,lane+16-h/2+sd[0].h/2);
+  if(prev){g+=ar(`M${CX} ${prev.b} V${y-1}`);if(prev.t==='dec')g+=lab(CX+6,prev.b+14,prev.down||'是')}
+  g+=shape(n.t,CX-MW/2,y,MW,h,lines);
+  if(n.id)pos[n.id]={y,h};
+  const cy=y+h/2;
+  if(n.side&&n.side.to){const tg=pos[n.side.to],lx=R+18;g+=ar(`M${R} ${cy} H${lx} V${tg.y+tg.h/2} H${R+2}`);g+=lab(R+4,cy-6,n.side.label||'否')}
+  if(sd){let sy=cy-sd[0].h/2;g+=ar(`M${R} ${cy} H${SX-1}`);g+=lab(R+8,cy-6,n.side.label||'否');
+   sd.forEach((m,k)=>{if(k)g+=ar(`M${SX+SW/2} ${lane} V${sy-1}`);g+=shape(m.t,SX,sy,SW,m.h,m.l);lane=sy+m.h;sy+=m.h+20});}
+  prev={b:y+h,t:n.t,down:n.down};y+=h+28;
+ });
+ const H=Math.max(y-14,lane+12);
+ return `<div class="fc"><div class="fct">${title}</div><svg class="fsv" viewBox="0 0 380 ${H}" role="img" aria-label="${title}"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="fh"/></marker></defs>${g}</svg></div>`;
+}
+const LEGEND=(()=>{const it=[['term','起止','開始、結束'],['proc','處理','做一件事'],['dec','判斷','問問題'],['io','輸入／輸出','資料進出']];let s='<svg class="fsv lg" viewBox="0 0 480 130" role="img" aria-label="四種流程圖符號">';it.forEach(([t,n,d],i)=>{const x=10+i*118;s+=shape(t,x,14,100,t==='dec'?58:42,[])+`<text x="${x+50}" y="96" text-anchor="middle" class="fb">${n}</text><text x="${x+50}" y="116" text-anchor="middle" class="fm">${d}</text>`});return s+'</svg>'})();
+const FC_ALL=flow('整體流程：遊戲從頭到尾（有迴圈）',[{t:'term',x:'App 打開'},{t:'io',x:'九格顯示地洞，時間顯示 30'},{t:'io',x:'玩家按下「開始」'},{t:'proc',x:'遊戲狀態 = 1，打開兩個計時器'},{id:'L',t:'proc',x:'每秒：抽一隻地鼠，打中就加分'},{t:'proc',x:'遊戲時間 減 1'},{t:'dec',x:'遊戲時間 ≤ 0？',side:{label:'否',to:'L'}},{t:'proc',x:'關計時器，遊戲狀態 = 0'},{t:'term',x:'遊戲結束'}]);
+const FC_START=flow('流程 ① 按下開始',[{t:'term',x:'按鈕_START 被點選'},{t:'proc',x:'遊戲狀態 = 1'},{t:'proc',x:'打開 計時器_遊戲時間、計時器_抽地鼠'},{t:'proc',x:'按鈕_START 啟用 = 假'},{t:'proc',x:'歸零：遊戲時間 = 30、分數 = 0'},{t:'io',x:'標籤顯示時間和分數'},{t:'term',x:'結束'}]);
+const FC_GAME=flow('流程 ② 遊戲計時器（每 1 秒跑一次）',[{t:'term',x:'計時器_遊戲時間 響'},{t:'proc',x:'遊戲時間 減 1'},{t:'io',x:'標籤_時間 顯示遊戲時間'},{t:'dec',x:'遊戲時間 ≤ 0？',side:{label:'否',nodes:[{t:'term',x:'結束，等下一秒'}]}},{t:'proc',x:'關掉 計時器_遊戲時間'},{t:'proc',x:'遊戲狀態 = 0'},{t:'proc',x:'按鈕_START 啟用 = 真'},{t:'term',x:'結束'}]);
+const FC_PICK=flow('流程 ③ 抽地鼠計時器（每 1 秒跑一次）',[{t:'term',x:'計時器_抽地鼠 響'},{t:'io',x:'九個按鈕都顯示地洞'},{t:'dec',x:'遊戲狀態 = 1？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'proc',x:'顯示地鼠號碼 = 隨機 1～9'},{t:'io',x:'那個號碼的按鈕顯示地鼠'},{t:'proc',x:'九個按鈕 啟用 = 真'},{t:'term',x:'結束'}]);
+const FC_HIT=flow('流程 ④ 地鼠按鈕被點擊',[{t:'term',x:'按鈕_地鼠N 被點選'},{t:'dec',x:'遊戲狀態 = 1？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'dec',x:'顯示地鼠號碼 = N？',side:{label:'否',nodes:[{t:'term',x:'結束（打到空洞）'}]}},{t:'proc',x:'分數 加 1'},{t:'io',x:'標籤_分數 顯示分數'},{t:'proc',x:'按鈕_地鼠N 啟用 = 假'},{t:'term',x:'結束'}]);
+const FC_V2=flow('V2 流程：計時器N（每 1 秒跑一次）',[{t:'term',x:'計時器N 響'},{t:'dec',x:'地鼠時間N = 0？',down:'否',side:{label:'是',nodes:[{t:'proc',x:'地鼠時間N = 隨機 1～3'},{t:'term',x:'結束'}]}},{t:'proc',x:'地鼠時間N 減 1'},{t:'dec',x:'地鼠時間N = 0？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'dec',x:'按鈕N 是 hole.png？',side:{label:'否',nodes:[{t:'io',x:'按鈕N 換成 hole.png'},{t:'term',x:'結束'}]}},{t:'io',x:'按鈕N 換成 mole.png'},{t:'term',x:'結束'}])
+ +flow('V2 流程：按鈕N 被點擊',[{t:'term',x:'按鈕N 被點選'},{t:'dec',x:'圖像是 mole.png？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'proc',x:'分數 加 1'},{t:'io',x:'標籤_計分 顯示分數'},{t:'io',x:'按鈕N 換回 hole.png'},{t:'proc',x:'地鼠時間N = 0'},{t:'term',x:'結束'}]);
 const TL_BASIC=(()=>{let s='<svg class="tl" viewBox="0 0 640 170" role="img" aria-label="基本版時間軸：每秒抽一個號碼，只出現一隻地鼠">';s+='<line x1="40" y1="130" x2="620" y2="130" stroke="currentColor" stroke-width="2"/><text x="40" y="22">基本版：每 1 秒抽一次，一次只有一隻</text>';[5,2,8,1,7,4].forEach((n,i)=>{const x=80+i*90;s+=`<path d="M${x-30} 130 H${x} V70 H${x+40} V130" fill="none" stroke="#c98a14" stroke-width="3"/><rect x="${x-6}" y="40" width="52" height="24" rx="6" fill="#4d7317"/><text x="${x+20}" y="57" text-anchor="middle" fill="#fff" style="fill:#fff">${n} 號</text><text x="${x}" y="152" text-anchor="middle" class="mu">${i+1}秒</text>`});return s+'</svg>'})();
 const TL_V2=(()=>{const rows=[['洞1',[[2,5],[6,8]]],['洞2',[[1,2],[5,7]]],['洞3',[[3,4],[6,8]]]];let s='<svg class="tl" viewBox="0 0 640 230" role="img" aria-label="V2 時間軸：三個洞各自隨機 1 到 3 秒出現或隱藏，地鼠可以同時出現">';s+='<text x="20" y="22">V2：每個洞自己倒數 1～3 秒，地鼠可以同時出現</text>';const X=t=>80+t*66;rows.forEach(([nm,seg],r)=>{const y0=80+r*55;s+=`<text x="20" y="${y0}">${nm}</text>`;let d=`M${X(0)} ${y0}`;seg.forEach(([a,b])=>{d+=` H${X(a)} V${y0-26} H${X(b)} V${y0}`});d+=` H${X(8)}`;s+=`<path d="${d}" fill="none" stroke="#c98a14" stroke-width="3"/>`});s+=`<rect x="${X(6)}" y="40" width="${X(7)-X(6)}" height="160" fill="#7cab2e" opacity=".18"/><text x="${X(6)+33}" y="212" text-anchor="middle" class="mu">三隻同時出現</text>`;for(let t=0;t<=8;t++)s+=`<text x="${X(t)}" y="226" text-anchor="middle" class="mu">${t}s</text>`;return s+'</svg>'})();
 const PHONE=(mole=5)=>`<div class="phone" aria-label="完成畫面示意"><div class="tt">打地鼠</div><div class="bar">時間：<i>30</i>　分數：<i>0</i></div><div class="g">${[1,2,3,4,5,6,7,8,9].map(i=>`<span>${i===mole?'🐭':'🕳️'}</span>`).join('')}</div><div class="st">開始</div></div>`;
@@ -239,13 +281,23 @@ const GRID9=`<div class="grid9">${[1,2,3,4,5,6,7,8,9].map(i=>`<span>${i}</span>`
 
 /* ---------- 章節 ---------- */
 const SEC={O:'開始',A:'想｜先畫流程圖',B:'擺｜擺九宮格',C:'抽｜每秒抽地鼠',D:'打｜打中加分',E:'停｜開始與倒數',F:'升｜進階 V2',Z:'結業'};
-const GRP={A1:'A1 規則拆解',A2:'A2 流程圖與時間軸',B1:'B1 專案與資訊列',B2:'B2 九宮格',B3:'B3 開始按鈕與計時器',C1:'C1 準備格子（變數）',C2:'C2 抽地鼠計時器',D1:'D1 按鈕被點選',E1:'E1 開始按鈕',E2:'E2 遊戲倒數',E3:'E3 測試',F1:'F1 換成圖片',F2:'F2 九個計時器',F3:'F3 開始、點擊、結束'};
+const GRP={A0:'A0 流程圖符號',A1:'A1 規則拆解',A2:'A2 流程圖與時間軸',B1:'B1 專案與資訊列',B2:'B2 九宮格',B3:'B3 開始按鈕與計時器',C1:'C1 準備格子（變數）',C2:'C2 抽地鼠計時器',D1:'D1 按鈕被點選',E1:'E1 開始按鈕',E2:'E2 遊戲倒數',E3:'E3 測試',F1:'F1 換成圖片',F2:'F2 九個計時器',F3:'F3 開始、點擊、結束'};
 
 /* ---------- 頁面內容 ---------- */
 const PAGES=[
 {id:'總覽',g:'O',s:'O',type:'overview'},
 
 /* A 想 */
+{id:'A0-1',g:'A0',s:'A',title:'流程圖的四種符號',why:'流程圖有標準符號（ISO 5807）。形狀本身就有意思，看到形狀就知道這一步在做什麼。',
+ extra:LEGEND+`<table class="tbl"><thead><tr><th>符號</th><th>意思</th><th>打地鼠的例子</th></tr></thead><tbody>
+ <tr><td>膠囊　起止</td><td>流程的開始和結束，頭尾各一個</td><td>按鈕_START 被點選、結束</td></tr>
+ <tr><td>長方形　處理</td><td>做一件事：計算、設定</td><td>分數 加 1、遊戲狀態 = 1</td></tr>
+ <tr><td>菱形　判斷</td><td>問一個是非題，一定有「是」「否」兩個出口</td><td>遊戲時間 ≤ 0？</td></tr>
+ <tr><td>平行四邊形　輸入／輸出</td><td>資料進來或出去：玩家操作、畫面顯示</td><td>玩家按開始、標籤顯示分數</td></tr>
+ <tr><td>箭頭　流程線</td><td>下一步往哪走；往回的線＝迴圈</td><td>否 → 回到「每秒」</td></tr></tbody></table>`,
+ steps:['先認形狀：膠囊、長方形、菱形、平行四邊形。','讀流程圖時，順著箭頭走；遇到菱形，依答案選「是」或「否」那條線。'],
+ memo:'口訣：<b>膠囊頭尾、方盒做事、菱形發問、斜框進出</b>。菱形一定有兩個出口。',
+ pit:'判斷不要畫成六角形。六角形在標準裡是「準備」（例如初始化、迴圈設定），不是問問題。'},
 {id:'A1-1',g:'A1',s:'A',title:'遊戲規則一句一句拆開',why:'寫程式前先把規則講清楚。每一條規則，等一下都會變成一段程式。',
  extra:PHONE(5),
  steps:['畫面有 <b>3×3 九個洞</b>，上方顯示「時間」和「分數」，下方一個「開始」按鈕。','按下 <b>開始</b>：遊戲時間從 30 秒倒數。','<b>每 1 秒</b>，九個洞裡隨機一個冒出地鼠，其他都是地洞。','點到地鼠 <b>分數 +1</b>；同一隻連點只算一次；點到空洞不加分。','時間到 0 就停止，開始按鈕可以再按一次重玩。'],
@@ -260,20 +312,26 @@ const PAGES=[
  <tr><td>分數</td><td>0</td><td>打中幾隻</td></tr></tbody></table>`,
  steps:['把這張表抄在紙上或白板上。','對照九宮格編號：左上 1、右下 9，一排一排數。'],
  memo:'<b>遊戲狀態</b>是總開關，<b>顯示地鼠號碼</b>是答案。點擊時只要問「開關有開嗎？」「我是答案嗎？」'},
-{id:'A2-1',g:'A2',s:'A',title:'流程圖：開始與倒數',why:'按下開始會發生什麼？每秒倒數又做什麼？先用流程圖畫出來。',
+{id:'A2-1',g:'A2',s:'A',title:'整體流程：看見迴圈',why:'先看整個遊戲從打開到結束的大流程。「每秒重複」的地方，用一條「否」的線畫回上面，就是迴圈。',
+ extra:`<div class="fcs">${FC_ALL}</div>`,
+ steps:['從上往下讀：打開 → 顯示 → 玩家按開始 → 遊戲中每秒重複。','菱形「遊戲時間 ≤ 0？」答<b>否</b>，線往右再往上，回到「每秒」那一步，這就是迴圈。','答<b>是</b>才往下走到結束。'],
+ memo:'<b>迴圈＝判斷的「否」畫回上面</b>。看到往上的線，就知道這裡會一直重複。'},
+{id:'A2-2',g:'A2',s:'A',title:'流程圖：開始與倒數',why:'把大流程拆開：按下開始做什麼？遊戲計時器每響一次做什麼？',
  extra:`<div class="fcs">${FC_START}${FC_GAME}</div>`,
- steps:['橢圓＝開始或結束，長方形＝做一件事，六角形＝問問題（是／否）。','注意 ① 會把兩個計時器打開，② 時間到要把遊戲狀態改回 0。'],
+ steps:['② 計時器每響一次，就從起點跑到終點一次；「每 1 秒」寫在起點，所以不用畫回去的線。','菱形答「否」往右走到「結束，等下一秒」；答「是」往下關掉遊戲。','平行四邊形是「顯示在標籤」：資料輸出到畫面。'],
  memo:'開始＝<b>開狀態、開計時、關按鈕</b>；結束＝<b>關計時、關狀態、開按鈕</b>，剛好相反。',
  vid:'參考影片一開頭用 draw.io 畫了同樣的流程圖。'},
-{id:'A2-2',g:'A2',s:'A',title:'流程圖：抽地鼠與點擊',why:'這兩段是遊戲的心臟：每秒抽一個號碼，點擊時檢查號碼對不對。',
+{id:'A2-3',g:'A2',s:'A',title:'流程圖：抽地鼠與點擊',why:'這兩段是遊戲的心臟：每秒抽一個號碼，點擊時檢查號碼對不對。',
  extra:`<div class="fcs">${FC_PICK}${FC_HIT}</div>`,
- steps:['③ 每一秒都先「全部變回地洞」，再讓抽到的那格變地鼠。','④ 兩個問題都答「是」才加分，加完把按鈕關掉。'],
+ steps:['③ 每一秒都先「全部顯示地洞」，再讓抽到的那格顯示地鼠。','④ 兩個菱形連著問，兩個都答「是」才加分；任何一個「否」就往右結束。'],
  memo:'抽地鼠口訣：<b>全洞 → 抽號 → 冒出 → 全開</b>。點擊口訣：<b>問開關、問號碼、加分、關按鈕</b>。'},
-{id:'A2-3',g:'A2',s:'A',title:'時間軸：每秒只有一隻',why:'把時間畫成一條線，就看得出基本版的限制：同一時間只會有一隻地鼠。',
+{id:'A2-4',g:'A2',s:'A',title:'時間軸：每秒只有一隻',why:'把時間畫成一條線，就看得出基本版的限制：同一時間只會有一隻地鼠。',
  extra:'<div class="tlw">'+TL_BASIC+'</div>',
  steps:['每過 1 秒，抽地鼠計時器就抽一次新號碼。','上一秒的地鼠會被「全部變回地洞」蓋掉。'],
  memo:'基本版概念簡單；想要<b>好幾隻同時出現</b>，要到 F 站的 V2 讓每個洞有自己的計時器。'},
 {id:'A-複習',g:'R',s:'A',type:'quiz',title:'A 小複習：先想清楚',qa:[
+ ['流程圖的菱形代表什麼？它有幾個出口？','判斷（問是非題），一定有「是」「否」兩個出口。'],
+ ['「標籤顯示分數」要用哪個符號？為什麼？','平行四邊形（輸入／輸出），因為是把資料輸出到畫面。'],
  ['這個遊戲的程式分成哪四段？','開始按鈕、遊戲計時器（倒數）、抽地鼠計時器、地鼠按鈕被點擊。'],
  ['遊戲狀態 0 和 1 各代表什麼？','0＝沒在玩，1＝遊戲中。'],
  ['抽地鼠的四字口訣？','全洞 → 抽號 → 冒出 → 全開。'],
@@ -508,7 +566,7 @@ function finalPage(){
   ev(M+'1','被點選','Click',clickBody(1))+more('按鈕_地鼠2 到 按鈕_地鼠9 的被點選（共 9 個）');
  return `<p class="crumb">結業</p><h2>總複習：想擺抽打停升</h2>
  <table class="tbl"><thead><tr><th>站</th><th>做了什麼</th><th>口訣</th></tr></thead><tbody>
- <tr><td>A 想</td><td>規則拆成四段、六個變數、四張流程圖</td><td>開關＋答案</td></tr>
+ <tr><td>A 想</td><td>四種符號、規則拆成四段、六個變數、流程圖與時間軸</td><td>膠囊頭尾、方盒做事、菱形發問、斜框進出</td></tr>
  <tr><td>B 擺</td><td>資訊列、三排×三按鈕、開始鈕、兩個計時器（不啟用）</td><td>名字數字＝位置</td></tr>
  <tr><td>C 抽</td><td>變數、Screen1 初始化、抽地鼠計時器</td><td>全洞、抽號、冒出、全開</td></tr>
  <tr><td>D 打</td><td>九個被點選事件</td><td>問開關、問號碼、加分、關按鈕</td></tr>
