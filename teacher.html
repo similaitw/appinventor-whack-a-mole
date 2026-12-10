@@ -149,6 +149,8 @@ let tt;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('show
 const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('已複製，可以貼到 Classroom')}catch(e){toast('無法自動複製，請手動選取')}};
 const when=ts=>ts?new Date(ts).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 const base=()=>new URL('./',location.href).href;
+/* 每個課程的學生頁路徑（同一個網站裡的不同教學） */
+const COURSE_PATH={'打地鼠':'','居家小管家':'life/'};
 const cmpCls=(a,b)=>String(a).localeCompare(String(b),'zh-Hant',{numeric:true});
 /* 各站進度字串 "A想:100|B擺:50" → [{k,label,pct}] */
 const parseSt=t=>String(t||'').split('|').filter(Boolean).map(x=>{const[l,v]=x.split(':');return{k:/^[A-F]/.test(l)?l[0]:'',label:l.replace(/^([A-F])/,'$1 '),pct:Number(v)||0}});
@@ -211,7 +213,7 @@ function render(){
  renderLinks(clsList);
 }
 function renderLinks(clsList){let saved=[];try{saved=JSON.parse(localStorage.getItem('whack-links')||'[]')}catch(e){}const set=[...new Set(clsList.concat(saved))].sort(cmpCls);
- $('#lks').innerHTML=set.map(c=>{const u=base()+'?c='+encodeURIComponent(c);return `<div class="lk"><b>${esc(c)}</b><code>${esc(u)}</code><button class="btn g" data-link="${esc(u)}">複製</button></div>`}).join('')}
+ $('#lks').innerHTML=set.map(c=>{const u=base()+(COURSE_PATH[course]||'')+'?c='+encodeURIComponent(c);return `<div class="lk"><b>${esc(c)}</b><code>${esc(u)}</code><button class="btn g" data-link="${esc(u)}">複製</button></div>`}).join('')}
 
 function show(d){DATA=d;$('#demo').hidden=!d.demo;$('#loginBox').hidden=true;$('#dash').hidden=false;$('#reload').hidden=!!d.demo;$('#out').hidden=!!d.demo;
  const courses=[...new Set(d.rows.map(x=>x.course))];if(!courses.includes(course))course=courses[0]||'';if(!cur)cur='*';
