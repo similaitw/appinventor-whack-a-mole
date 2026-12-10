@@ -76,6 +76,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .tn i{font-style:normal;color:#4d7317;font-size:11px;width:16px;text-align:center}
 .tbtns{display:flex;gap:6px;padding:6px;border-top:1px solid #eee}
 .tbtns span{border:1px solid #bbb;border-radius:4px;padding:1px 8px;font-size:12px;background:#f7f7f7}
+.media{font-size:12px;padding:2px 8px;min-height:20px;color:#444}.media span{display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0}.media img{width:18px;height:18px;border-radius:3px}
+.v-bt.img{background-size:cover;background-position:center;border-color:#5b8a1e}
 .props{overflow-y:auto;font-size:13px;border-top:1px solid var(--line)}
 .prow{padding:4px 10px;border-bottom:1px solid #f0f0f0}
 .prow .pn{color:#555;font-size:12px}
@@ -171,7 +173,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
    <div class="pal" id="pal"></div>
    <div class="viewer"><div class="vhint">工作面板（手機畫面）</div><div class="phone" id="phone"></div><div class="nonvis" id="nonvis"></div></div>
    <div class="right">
-    <div style="display:flex;flex-direction:column;min-height:0"><div class="ph">元件</div><div class="tree" id="tree" style="flex:1"></div><div class="tbtns"><span id="renBtn">重新命名</span><span>刪除</span></div></div>
+    <div style="display:flex;flex-direction:column;min-height:0"><div class="ph">元件</div><div class="tree" id="tree" style="flex:1"></div><div class="tbtns"><span id="renBtn">重新命名</span><span>刪除</span></div><div class="ph">素材 Media</div><div class="media" id="media"></div><div class="tbtns"><span id="upBtn">上傳檔案…</span></div></div>
     <div style="display:flex;flex-direction:column;min-height:0"><div class="ph" id="propHead">屬性</div><div class="props" id="props" style="flex:1"></div></div>
    </div>
   </div>

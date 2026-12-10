@@ -3,7 +3,7 @@
 
 ## 技術
 - 純 HTML／CSS／JS：index.html（學生助手，置頂浮動用 Document Picture-in-Picture）、teacher.html（老師後台）、config.js（兩頁共用的雲端設定）
-- sim.html＋sim.js：App Inventor 模擬器（設計師＋Blockly 程式設計），B1-1～E2-2 每頁的動態示範與「換我做」檢查。sim.js 裡是一條動作時間軸（page() 分段），打開某頁時先瞬間重播前面的動作；index.html 的 SIMP 要跟 sim.js 的 PAGEINFO 一致。Blockly 放在 vendor/blockly（v13，自帶不用 CDN）
+- sim.html＋sim.js：App Inventor 模擬器（設計師＋Blockly 程式設計），B1-1～F3-3 每頁的動態示範與「換我做」檢查（F2-1 起是 V2：先刪基本版積木，工具箱換成 按鈕1～9、計時器1～9）。sim.js 裡是一條動作時間軸（page() 分段），打開某頁時先瞬間重播前面的動作；index.html 的 SIMP 要跟 sim.js 的 PAGEINFO 一致。Blockly 放在 vendor/blockly（v13，自帶不用 CDN）
 - A～F 每站一色（.sA～.sF 的 --sc），兩頁一致
 - 進度：學生頁 localStorage；登入學校 Google 帳號（@smail.ilc.edu.tw，Google Identity Services）後送到 Apps Script（apps-script/Code.gs），寫入老師試算表：原始資料「學生進度」＋每個課程一個分頁（依班級、座號排序）；學生填班級（?c= 自動帶入）與座號；課程名稱是 index.html 的 COURSE
 - 設定步驟見「老師設定說明.md」

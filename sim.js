@@ -16,8 +16,30 @@ const PAGEINFO={
  'C1-1':['C','建立六個全域變數'],'C1-2':['C','App 打開時：全部變地洞'],'C2-1':['C','抽地鼠（一）：全部變回地洞'],
  'C2-2':['C','抽地鼠（二）：遊戲中才抽號碼'],'C2-3':['C','抽地鼠（三）：抽到幾號就冒出來'],'C2-4':['C','抽地鼠（四）：九個按鈕全部打開'],
  'D1-1':['D','點擊：兩層「如果」'],'D1-2':['D','點擊：加分並顯示'],'D1-3':['D','點擊：打中就關掉按鈕'],'D1-4':['D','複製成九個按鈕'],
- 'E1-1':['E','按下開始：開狀態、開計時、關按鈕'],'E1-2':['E','重玩要歸零'],'E2-1':['E','每秒倒數一次'],'E2-2':['E','時間到：關計時、關狀態、開按鈕']
+ 'E1-1':['E','按下開始：開狀態、開計時、關按鈕'],'E1-2':['E','重玩要歸零'],'E2-1':['E','每秒倒數一次'],'E2-2':['E','時間到：關計時、關狀態、開按鈕'],
+ 'F1-1':['F','V2 用圖片：hole.png 和 mole.png'],'F2-1':['F','加九個計時器與九個時間變數'],'F2-2':['F','計時器1（一）：抽秒數或減一'],'F2-3':['F','計時器1（二）：減到零就翻面'],
+ 'F2-4':['F','複製成九個計時器'],'F3-1':['F','V2 開始按鈕：打開十個計時器'],'F3-2':['F','V2 點擊：看圖像判斷'],'F3-3':['F','V2 時間到：關掉十個計時器']
 };
+const V2START='F2-1';
+/* 地洞、地鼠圖片（跟助手頁同一套畫法） */
+function drawPNG(mole){
+ const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');
+ x.fillStyle='#7cab2e';x.fillRect(0,0,200,200);
+ x.fillStyle='#5b3a1e';x.beginPath();x.ellipse(100,150,80,26,0,0,7);x.fill();
+ x.fillStyle='#2a1a0c';x.beginPath();x.ellipse(100,152,64,18,0,0,7);x.fill();
+ if(mole){
+  x.save();x.beginPath();x.rect(0,0,200,152);x.clip();
+  x.fillStyle='#8a5a32';x.beginPath();x.moveTo(48,160);x.bezierCurveTo(40,40,160,40,152,160);x.closePath();x.fill();
+  x.fillStyle='#c79466';x.beginPath();x.ellipse(100,118,36,28,0,0,7);x.fill();
+  x.fillStyle='#fff';[[80,88],[120,88]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,11,0,7);x.fill()});
+  x.fillStyle='#1d1d1d';[[82,90],[118,90]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,6,0,7);x.fill()});
+  x.fillStyle='#e8758a';x.beginPath();x.ellipse(100,108,10,7,0,0,7);x.fill();
+  x.fillStyle='#fff';x.fillRect(93,124,6,11);x.fillRect(101,124,6,11);x.restore();
+  x.fillStyle='#5b3a1e';x.beginPath();x.ellipse(100,156,82,14,0,0,Math.PI);x.fill();
+ }
+ return c.toDataURL('image/png');
+}
+const IMG={'hole.png':drawPNG(false),'mole.png':drawPNG(true)};
 const ORDER=Object.keys(PAGEINFO);
 
 /* ============ 設計師：元件與屬性 ============ */
@@ -56,7 +78,7 @@ const PALETTE=[
 ];
 
 let D;
-function dReset(){D={c:{Screen1:{name:'Screen1',type:'Screen',parent:null,kids:[],p:defaults('Screen','Screen1')}},root:'Screen1',sel:['Screen1'],ren:null}}
+function dReset(){D={c:{Screen1:{name:'Screen1',type:'Screen',parent:null,kids:[],p:defaults('Screen','Screen1')}},root:'Screen1',sel:['Screen1'],media:[]}}
 function dAdd(type,parent,name){D.c[name]={name,type,parent,kids:[],p:defaults(type,name)};D.c[parent].kids.push(name);D.sel=[name]}
 function dRename(o,n){const c=D.c[o];delete D.c[o];c.name=n;D.c[n]=c;c.kids.forEach(k=>D.c[k].parent=n);if(c.parent){const k=D.c[c.parent].kids;k[k.indexOf(o)]=n}D.sel=D.sel.map(x=>x===o?n:x)}
 
@@ -76,8 +98,9 @@ function vComp(n){
  if(c.type==='Button'){
   const fs=Math.max(10,Math.min(30,(parseFloat(p.FontSize)||14)*.62));
   const h=p.Height===SIZES[2]?'height:58px;':'';
-  const bg=CSSC[p.BackgroundColor]?`background:${CSSC[p.BackgroundColor]};`:'';
-  return `<div class="vc v-bt${p.Width===SIZES[1]?' fill':''}${sel}" data-v="${esc(n)}" style="${h}${bg}font-size:${fs}px;${p.Enabled?'':'opacity:.5;'}">${esc(p.Text)}</div>`;
+  const im=IMG[p.Image];
+  const bg=im?`background-image:url(${im});`:CSSC[p.BackgroundColor]?`background:${CSSC[p.BackgroundColor]};`:'';
+  return `<div class="vc v-bt${im?' img':''}${p.Width===SIZES[1]?' fill':''}${sel}" data-v="${esc(n)}" style="${h}${bg}font-size:${fs}px;${p.Enabled?'':'opacity:.5;'}">${esc(p.Text)}</div>`;
  }
  return '';
 }
@@ -88,6 +111,7 @@ function renderD(){
  $('#nonvis').innerHTML=nv.length?'非可視元件：'+nv.map(c=>`<span data-v="${esc(c.name)}">⏱ ${esc(c.name)}</span>`).join(''):'';
  const tn=(n,dep)=>{const c=D.c[n];return `<div class="tn${D.sel.includes(n)?' sel':''}" data-t="${esc(n)}" style="padding-left:${6+dep*16}px"><i>${CT[c.type].ic}</i>${esc(n)}</div>`+c.kids.map(k=>tn(k,dep+1)).join('')};
  $('#tree').innerHTML=tn('Screen1',0);
+ $('#media').innerHTML=D.media.length?D.media.map(m=>`<span data-m="${m}"><img alt="" src="${IMG[m]}">${m}</span>`).join(''):'（還沒有素材）';
  renderProps();
 }
 function renderProps(){
@@ -106,12 +130,12 @@ function renderProps(){
 
 /* ============ 程式設計：積木定義（照 App Inventor 的顏色） ============ */
 const COL={ctl:'#B18E35',logic:'#77AB41',math:'#3F71B5',text:'#B32D5E',vari:'#D05F2D',ev:'#B18E35',set:'#266643',get:'#439970'};
-const VARS=['遊戲狀態','地鼠','地洞','遊戲時間','顯示地鼠號碼','分數'];
+const VARS=['遊戲狀態','地鼠','地洞','遊戲時間','顯示地鼠號碼','分數',...[1,2,3,4,5,6,7,8,9].map(n=>'地鼠時間'+n)];
 const COMPS={
  Screen:['Screen1'],
- Button:['按鈕_地鼠1','按鈕_地鼠2','按鈕_地鼠3','按鈕_地鼠4','按鈕_地鼠5','按鈕_地鼠6','按鈕_地鼠7','按鈕_地鼠8','按鈕_地鼠9','按鈕_START'],
+ Button:['按鈕_地鼠1','按鈕_地鼠2','按鈕_地鼠3','按鈕_地鼠4','按鈕_地鼠5','按鈕_地鼠6','按鈕_地鼠7','按鈕_地鼠8','按鈕_地鼠9','按鈕_START',...[1,2,3,4,5,6,7,8,9].map(n=>'按鈕'+n)],
  Label:['標籤1','標籤_時間','標籤3','標籤_分數'],
- Clock:['計時器_遊戲時間','計時器_抽地鼠']
+ Clock:['計時器_遊戲時間','計時器_抽地鼠',...[1,2,3,4,5,6,7,8,9].map(n=>'計時器'+n)]
 };
 const BPROPS={Button:['文字','啟用','背景顏色','圖像'],Label:['文字','文字顏色'],Clock:['啟用計時','計時間隔']};
 const EVN={Screen:'初始化',Button:'被點選',Clock:'計時'};
@@ -139,7 +163,8 @@ function defBlocks(){
   }
  }
 }
-function toolboxDef(){
+const GETS={Button:['文字','圖像'],Label:['文字'],Clock:['啟用計時']};
+function toolboxDef(v2){
  const b=(type,fields)=>({kind:'block',type,...(fields?{fields}:{})});
  const cats=[
   {kind:'category',name:'控制',colour:COL.ctl,contents:[b('ai_if'),b('ai_ifelse')]},
@@ -149,12 +174,13 @@ function toolboxDef(){
   {kind:'category',name:'變數',colour:COL.vari,contents:[b('ai_decl'),b('ai_get'),b('ai_set')]},
   {kind:'sep'}
  ];
- const order=['Screen1','標籤_時間','標籤_分數',...COMPS.Button.slice(0,9),'按鈕_START','計時器_遊戲時間','計時器_抽地鼠'];
+ const N9=[1,2,3,4,5,6,7,8,9];
+ const order=v2?['Screen1','標籤_時間','標籤_分數',...N9.map(n=>'按鈕'+n),'按鈕_START','計時器_遊戲時間',...N9.map(n=>'計時器'+n)]:['Screen1','標籤_時間','標籤_分數',...COMPS.Button.slice(0,9),'按鈕_START','計時器_遊戲時間','計時器_抽地鼠'];
  for(const n of order){
   const t=ctypeOf(n),cs=[b('ai_ev_'+t,{COMP:n})].filter(()=>EVN[t]);
   if(t==='Label')cs.length=0;
   (BPROPS[t]||[]).forEach(pr=>cs.push(b('ai_set_'+t,{COMP:n,PROP:pr})));
-  (BPROPS[t]||[]).slice(0,1).forEach(pr=>cs.push(b('ai_get_'+t,{COMP:n,PROP:pr})));
+  (GETS[t]||[]).forEach(pr=>cs.push(b('ai_get_'+t,{COMP:n,PROP:pr})));
   cats.push({kind:'category',name:n,colour:t==='Screen'?COL.ev:COL.get,contents:cs});
  }
  return{kind:'categoryToolbox',contents:cats};
@@ -163,7 +189,7 @@ let ws;
 function initBlockly(){
  defBlocks();
  const theme=Blockly.Theme.defineTheme('ai',{base:Blockly.Themes.Classic,fontStyle:{family:'"Noto Sans TC",system-ui,sans-serif',size:11,weight:'500'},componentStyles:{workspaceBackgroundColour:'#ffffff',toolboxBackgroundColour:'#f6f6f6',flyoutBackgroundColour:'#e9eef2',flyoutOpacity:.95}});
- ws=Blockly.inject('bw',{toolbox:toolboxDef(),theme,renderer:'geras',media:'vendor/blockly/media/',sounds:false,trashcan:true,
+ ws=Blockly.inject('bw',{toolbox:toolboxDef(false),theme,renderer:'geras',media:'vendor/blockly/media/',sounds:false,trashcan:true,
   zoom:{controls:true,wheel:false,startScale:window.innerWidth<600?.62:.8,maxScale:1.6,minScale:.3},
   move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#e6e6e6',snap:false}});
 }
@@ -194,6 +220,8 @@ const ren=(c,to,o={})=>A({k:'ren',c,to,...o});
 const multi=(cs,say)=>A({k:'multi',cs,say});
 const look=(c,pr,say)=>A({k:'look',c,pr,say});
 const tab=(v,say)=>A({k:'tab',v,say});
+const media=(f,say)=>A({k:'media',f,say});
+const clear=(keep,say)=>A({k:'clear',keep,say});
 /* 積木動作 */
 const S=(type,id,fields)=>({type,id,...(fields?{fields}:{})});
 const blk=(s,to,o={})=>A({k:'blk',s,to,...o});
@@ -381,6 +409,113 @@ blk(S('ai_num','gt:stv',{NUM:'0'}),IN('gt:st','VALUE'),{say:'<b>0</b>：關狀�
 blk(S('ai_set_Button','gt:on',{COMP:'按鈕_START',PROP:'啟用'}),NX('gt:st'),{say:'<b>設 按鈕_START.啟用 為</b>'});
 blk(S('ai_bool','gt:onv',{BOOL:'真'}),IN('gt:on','VALUE'),{say:'<b>真</b>：開按鈕，可以重玩'});
 
+/* --- F 升：V2 進階版 --- */
+const N9=[1,2,3,4,5,6,7,8,9];
+page('F1-1','designer');
+media('hole.png','右下角「素材 Media」按 <b>上傳檔案</b>，選 <b>hole.png</b>');
+media('mole.png','再上傳 <b>mole.png</b>（檔名要一模一樣，小寫）');
+N9.forEach(n=>ren(M+n,'按鈕'+n,{fast:n>2,say:n===1?'九個按鈕改名：按鈕_地鼠1 → <b>按鈕1</b>':n===2?'按鈕_地鼠2 → <b>按鈕2</b>，照順序改到 9':undefined}));
+const B9=N9.map(n=>'按鈕'+n);
+multi(B9,'按住 Ctrl 把 <b>9 個按鈕</b> 全部選起來');
+prop(B9,'Image','hole.png',{say:'<b>圖像 Image</b> 選 hole.png'});
+prop(B9,'Text','',{say:'<b>文字</b> 清空，不然字會蓋在圖片上'});
+
+page('F2-1','designer');
+N9.forEach(n=>add('Clock','Screen1','計時器'+n,{fast:n>1,say:n===1?'「感測器」再拖 <b>計時器</b>，一共拖 9 個（計時器1～9）':n===2?'計時器2～9 一樣拖進來':undefined}));
+const C9=N9.map(n=>'計時器'+n);
+multi(C9,'按住 Ctrl 選取 <b>計時器1～9</b>');
+look(C9,'TimerInterval','<b>計時間隔</b> 都是 1000，不用改');
+prop(C9,'TimerEnabled',false,{say:'<b>啟用計時</b> 取消勾選：按開始才打開'});
+tab('blocks','切到 <b>程式設計</b>');
+clear(['v3','v3v','v5','v5v'],'V2 是另一種寫法：建議先「另存專案」，再把基本版的積木刪掉，只留 <b>遊戲時間</b>、<b>分數</b> 兩個變數');
+blk(S('ai_decl','m1:d',{NAME:'地鼠時間1'}),XY(20,300),{say:'拖出 <b>初始化全域變數</b>，名稱打「地鼠時間1」'});
+blk(S('ai_num','m1:v',{NUM:'0'}),IN('m1:d','VALUE'),{say:'接上數字 0'});
+for(let n=2;n<=9;n++)dup('m1:d','m1:','m'+n+':',XY(20,300+(n-1)*46),{['m'+n+':d']:{NAME:'地鼠時間'+n}},{fast:n>2,say:n===2?'右鍵 <b>複製</b>，名稱改成「地鼠時間2」，一直做到 9':undefined});
+
+const TX=n=>560+((n-1)%2)*640,TY=n=>20+Math.floor((n-1)/2)*440;
+page('F2-2','blocks');
+blk(S('ai_ev_Clock','t1:ev',{COMP:'計時器1'}),XY(TX(1),TY(1)),{say:'點 <b>計時器1</b>，拖出 <b>當 計時器1.計時</b>'});
+blk(S('ai_ifelse','t1:if'),IN('t1:ev','DO'),{say:'放 <b>如果 則 否則</b>（真的 App Inventor 要點「如果」左上的藍色齒輪，把「否則」拖進去）'});
+blk(S('ai_compare','t1:c',{OP:'='}),IN('t1:if','COND'),{say:'條件用 <b>=</b>'});
+blk(S('ai_get','t1:cg',{VAR:'地鼠時間1'}),IN('t1:c','A'),{say:'左邊 <b>取得 全域 地鼠時間1</b>'});
+blk(S('ai_num','t1:cn',{NUM:'0'}),IN('t1:c','B'),{say:'右邊 <b>0</b>：還沒有秒數'});
+blk(S('ai_set','t1:s',{VAR:'地鼠時間1'}),IN('t1:if','DO'),{say:'則：<b>設置 全域 地鼠時間1 為</b>'});
+blk(S('ai_random','t1:r'),IN('t1:s','VALUE'),{say:'接 <b>隨機整數</b>：抽秒數'});
+blk(S('ai_num','t1:r1',{NUM:'1'}),IN('t1:r','FROM'),{say:'從 <b>1</b>'});
+blk(S('ai_num','t1:r3',{NUM:'3'}),IN('t1:r','TO'),{say:'到 <b>3</b>'});
+blk(S('ai_set','t1:s2',{VAR:'地鼠時間1'}),IN('t1:if','ELSE'),{say:'否則：<b>設置 全域 地鼠時間1 為</b>'});
+blk(S('ai_arith','t1:m',{OP:'−'}),IN('t1:s2','VALUE'),{say:'接 <b>−</b>：有秒數就減一'});
+blk(S('ai_get','t1:mg',{VAR:'地鼠時間1'}),IN('t1:m','A'),{say:'左邊 <b>地鼠時間1</b>'});
+blk(S('ai_num','t1:mn',{NUM:'1'}),IN('t1:m','B'),{say:'右邊 <b>1</b>'});
+
+page('F2-3','blocks');
+blk(S('ai_if','t1:if2'),NX('t1:s2'),{say:'在「否則」裡、減一下面，放 <b>如果 則</b>'});
+blk(S('ai_compare','t1:c2',{OP:'='}),IN('t1:if2','COND'),{say:'條件 <b>=</b>'});
+blk(S('ai_get','t1:c2g',{VAR:'地鼠時間1'}),IN('t1:c2','A'),{say:'左邊 <b>地鼠時間1</b>'});
+blk(S('ai_num','t1:c2n',{NUM:'0'}),IN('t1:c2','B'),{say:'右邊 <b>0</b>：剛減到零'});
+blk(S('ai_ifelse','t1:if3'),IN('t1:if2','DO'),{say:'則：再放一個 <b>如果 則 否則</b>'});
+blk(S('ai_compare','t1:c3',{OP:'='}),IN('t1:if3','COND'),{say:'條件 <b>=</b>'});
+blk(S('ai_get_Button','t1:c3g',{COMP:'按鈕1',PROP:'圖像'}),IN('t1:c3','A'),{say:'點 <b>按鈕1</b>，拖出 <b>按鈕1.圖像</b> 放左邊'});
+blk(S('ai_text','t1:c3t',{TEXT:'hole.png'}),IN('t1:c3','B'),{say:'右邊放文字 <b>“hole.png”</b>'});
+blk(S('ai_set_Button','t1:on',{COMP:'按鈕1',PROP:'圖像'}),IN('t1:if3','DO'),{say:'是地洞 → <b>設 按鈕1.圖像 為</b>'});
+blk(S('ai_text','t1:onv',{TEXT:'mole.png'}),IN('t1:on','VALUE'),{say:'<b>“mole.png”</b>：冒出地鼠'});
+blk(S('ai_set_Button','t1:off',{COMP:'按鈕1',PROP:'圖像'}),IN('t1:if3','ELSE'),{say:'否則 → <b>設 按鈕1.圖像 為</b>'});
+blk(S('ai_text','t1:offv',{TEXT:'hole.png'}),IN('t1:off','VALUE'),{say:'<b>“hole.png”</b>：變回地洞'});
+
+page('F2-4','blocks');
+for(let n=2;n<=9;n++){const t='t'+n+':',v='地鼠時間'+n,b='按鈕'+n;
+ dup('t1:ev','t1:',t,XY(TX(n),TY(n)),{[t+'ev']:{COMP:'計時器'+n},[t+'cg']:{VAR:v},[t+'s']:{VAR:v},[t+'s2']:{VAR:v},[t+'mg']:{VAR:v},[t+'c2g']:{VAR:v},[t+'c3g']:{COMP:b},[t+'on']:{COMP:b},[t+'off']:{COMP:b}},
+  {fast:n>2,say:n===2?'複製整個 計時器1，<b>改 9 處</b>：事件 1 處、地鼠時間 5 處、按鈕 3 處，全部改成 2':'計時器'+n+'：一樣把 9 處都改成 '+n});}
+
+page('F3-1','blocks');
+blk(S('ai_ev_Button','s2:ev',{COMP:'按鈕_START'}),XY(20,760),{say:'點 <b>按鈕_START</b>，拖出 <b>當 按鈕_START.被點選</b>'});
+blk(S('ai_set','s2:t',{VAR:'遊戲時間'}),IN('s2:ev','DO'),{say:'<b>設置 全域 遊戲時間 為 30</b>'});
+blk(S('ai_num','s2:tv',{NUM:'30'}),IN('s2:t','VALUE'));
+blk(S('ai_set','s2:s',{VAR:'分數'}),NX('s2:t'),{say:'<b>設置 全域 分數 為 0</b>'});
+blk(S('ai_num','s2:sv',{NUM:'0'}),IN('s2:s','VALUE'));
+blk(S('ai_set_Clock','s2:g',{COMP:'計時器_遊戲時間',PROP:'啟用計時'}),NX('s2:s'),{say:'<b>設 計時器_遊戲時間.啟用計時 為</b>'});
+blk(S('ai_bool','s2:gv',{BOOL:'真'}),IN('s2:g','VALUE'),{say:'<b>真</b>'});
+blk(S('ai_set_Clock','o1:s',{COMP:'計時器1',PROP:'啟用計時'}),NX('s2:g'),{say:'點 計時器1，<b>設 計時器1.啟用計時 為</b>'});
+blk(S('ai_bool','o1:v',{BOOL:'真'}),IN('o1:s','VALUE'),{say:'<b>真</b>'});
+for(let n=2;n<=9;n++)dup('o1:s','o1:','o'+n+':',NX('o'+(n-1)+':s'),{['o'+n+':s']:{COMP:'計時器'+n}},{fast:n>2,say:n===2?'複製，下拉改成 <b>計時器2</b>，一直做到 9（共開 10 個計時器）':undefined});
+
+const KX=n=>1860+((n-1)%2)*560,KY=n=>20+Math.floor((n-1)/2)*250;
+page('F3-2','blocks');
+blk(S('ai_ev_Button','h1:ev',{COMP:'按鈕1'}),XY(KX(1),KY(1)),{say:'點 <b>按鈕1</b>，拖出 <b>當 按鈕1.被點選</b>'});
+blk(S('ai_if','h1:if'),IN('h1:ev','DO'),{say:'放 <b>如果 則</b>'});
+blk(S('ai_compare','h1:c',{OP:'='}),IN('h1:if','COND'),{say:'條件 <b>=</b>'});
+blk(S('ai_get_Button','h1:cg',{COMP:'按鈕1',PROP:'圖像'}),IN('h1:c','A'),{say:'左邊 <b>按鈕1.圖像</b>'});
+blk(S('ai_text','h1:ct',{TEXT:'mole.png'}),IN('h1:c','B'),{say:'右邊 <b>“mole.png”</b>：現在是地鼠嗎？'});
+blk(S('ai_set','h1:sc',{VAR:'分數'}),IN('h1:if','DO'),{say:'則：<b>設置 全域 分數 為</b>'});
+blk(S('ai_arith','h1:a',{OP:'+'}),IN('h1:sc','VALUE'),{say:'<b>+</b>'});
+blk(S('ai_get','h1:ag',{VAR:'分數'}),IN('h1:a','A'),{say:'分數'});
+blk(S('ai_num','h1:an',{NUM:'1'}),IN('h1:a','B'),{say:'加 <b>1</b>'});
+blk(S('ai_set_Label','h1:l',{COMP:'標籤_分數',PROP:'文字'}),NX('h1:sc'),{say:'更新 <b>標籤_分數</b>（影片裡叫 標籤_計分）'});
+blk(S('ai_get','h1:lv',{VAR:'分數'}),IN('h1:l','VALUE'));
+blk(S('ai_set_Button','h1:im',{COMP:'按鈕1',PROP:'圖像'}),NX('h1:l'),{say:'<b>設 按鈕1.圖像 為</b>'});
+blk(S('ai_text','h1:imv',{TEXT:'hole.png'}),IN('h1:im','VALUE'),{say:'<b>“hole.png”</b>：打中就變回地洞'});
+blk(S('ai_set','h1:z',{VAR:'地鼠時間1'}),NX('h1:im'),{say:'<b>設置 全域 地鼠時間1 為</b>'});
+blk(S('ai_num','h1:zv',{NUM:'0'}),IN('h1:z','VALUE'),{say:'<b>0</b>：下一秒重新抽秒數'});
+for(let n=2;n<=9;n++){const h='h'+n+':';dup('h1:ev','h1:',h,XY(KX(n),KY(n)),{[h+'ev']:{COMP:'按鈕'+n},[h+'cg']:{COMP:'按鈕'+n},[h+'im']:{COMP:'按鈕'+n},[h+'z']:{VAR:'地鼠時間'+n}},{fast:n>2,say:n===2?'複製整個事件，<b>改 4 處</b>：事件、判斷、設圖、時間格子':'按鈕'+n+'：一樣改 4 處'})}
+
+page('F3-3','blocks');
+blk(S('ai_ev_Clock','g2:ev',{COMP:'計時器_遊戲時間'}),XY(20,1160),{say:'點 <b>計時器_遊戲時間</b>，拖出 <b>當 計時器_遊戲時間.計時</b>'});
+blk(S('ai_set','g2:s',{VAR:'遊戲時間'}),IN('g2:ev','DO'),{say:'<b>設置 全域 遊戲時間 為</b>'});
+blk(S('ai_arith','g2:m',{OP:'−'}),IN('g2:s','VALUE'),{say:'<b>−</b>'});
+blk(S('ai_get','g2:mg',{VAR:'遊戲時間'}),IN('g2:m','A'));
+blk(S('ai_num','g2:mn',{NUM:'1'}),IN('g2:m','B'),{say:'遊戲時間 − 1'});
+blk(S('ai_set_Label','g2:l',{COMP:'標籤_時間',PROP:'文字'}),NX('g2:s'),{say:'更新 <b>標籤_時間</b>'});
+blk(S('ai_get','g2:lv',{VAR:'遊戲時間'}),IN('g2:l','VALUE'));
+blk(S('ai_if','g2:if'),NX('g2:l'),{say:'<b>如果 則</b>'});
+blk(S('ai_compare','g2:c',{OP:'='}),IN('g2:if','COND'),{say:'條件 <b>=</b>'});
+blk(S('ai_get','g2:cg',{VAR:'遊戲時間'}),IN('g2:c','A'),{say:'<b>遊戲時間</b>'});
+blk(S('ai_num','g2:cn',{NUM:'0'}),IN('g2:c','B'),{say:'= <b>0</b>'});
+blk(S('ai_set_Clock','g2:off',{COMP:'計時器_遊戲時間',PROP:'啟用計時'}),IN('g2:if','DO'),{say:'則：<b>設 計時器_遊戲時間.啟用計時 為</b>'});
+blk(S('ai_bool','g2:offv',{BOOL:'假'}),IN('g2:off','VALUE'),{say:'<b>假</b>'});
+blk(S('ai_set_Clock','q1:s',{COMP:'計時器1',PROP:'啟用計時'}),NX('g2:off'),{say:'<b>設 計時器1.啟用計時 為</b>'});
+blk(S('ai_bool','q1:v',{BOOL:'假'}),IN('q1:s','VALUE'),{say:'<b>假</b>'});
+for(let n=2;n<=9;n++)dup('q1:s','q1:','q'+n+':',NX('q'+(n-1)+':s'),{['q'+n+':s']:{COMP:'計時器'+n}},{fast:n>2,say:n===2?'複製，改成 <b>計時器2</b>，做到 9：開十個、關十個':undefined});
+
 /* 每頁的範圍 */
 const SEG={};ALL.forEach((a,i)=>{if(a.k==='page')SEG[a.p]={start:i,tab:a.tab,acts:[]};else SEG[a.p].acts.push(i)});
 
@@ -424,10 +559,10 @@ async function dProp(a,inst){
  await curToEl(pv());ring(pv());await click();
  const def=PROPS[D.c[names[0]].type].find(x=>x[0]===a.pr);
  if(def[2]==='text'){
-  const s=String(a.v);apply('');ring(pv());
+  const s=String(a.v);apply('');ring(pv());if(!s){setCap(undefined,'→ 把文字全部刪掉，留空白');await sleep(700)}
   for(let i=1;i<=[...s].length;i++){clearRings();apply([...s].slice(0,i).join(''));ring(pv());await sleep(110)}
  }else if(def[2]==='sel'){
-  const r=pv().getBoundingClientRect();const b=bubble(r.left,r.bottom+2,def[3],a.v);
+  const r=pv().getBoundingClientRect();const b=bubble(r.left,r.bottom+2,a.pr==='Image'?['無 None',...D.media]:def[3],a.v);
   const it=[...b.children].find(d=>d.classList.contains('on'));await sleep(250);if(it){await curToEl(it,350);await click()}
   await sleep(250);b.remove();apply(a.v);
  }else{apply(a.v)}
@@ -499,7 +634,7 @@ async function animateField(b,name,val){
  setCap(undefined,'→ '+lab);
  if(f instanceof Blockly.FieldDropdown){
   const r=el.getBoundingClientRect();const items=f.getOptions(false).map(o=>o[0]).filter(t=>t!=='　');
-  const shown=name==='VAR'?'全域 '+val:val;const bb=bubble(r.left,r.bottom+3,items.slice(0,12),shown);
+  const shown=name==='VAR'?'全域 '+val:val;let k0=Math.max(0,items.indexOf(shown)-5);const bb=bubble(r.left,r.bottom+3,items.slice(k0,k0+12),shown);
   const it=[...bb.children].find(d=>d.classList.contains('on'));await sleep(250);if(it){await curToEl(it,320);await click()}await sleep(200);bb.remove();f.setValue(val);
  }else{
   const s=[...String(val)];f.setValue('');for(let i=1;i<=s.length;i++){f.setValue(s.slice(0,i).join(''));await sleep(120)}
@@ -570,6 +705,27 @@ async function aDup(a,inst){
  if(a.set)for(const[id,f]of Object.entries(a.set)){const bb=ws.getBlockById(id);for(const[k,v]of Object.entries(f))await animateField(bb,k,v)}
 }
 
+/* ============ 素材、清除 ============ */
+async function aMedia(a,inst){
+ if(inst){if(!D.media.includes(a.f))D.media.push(a.f);renderD();return}
+ const up=$('#upBtn');up.scrollIntoView({block:'nearest'});await curToEl(up);ring(up,2);await click();clearRings();
+ const r=$('#stage').getBoundingClientRect();const m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<b>上傳檔案</b>選擇檔案：<div class="in"></div><span class="ok">確定</span>`;
+ document.body.appendChild(m);m.style.left=r.left+Math.max(8,(r.width-260)/2)+'px';m.style.top=r.top+60+'px';
+ const inp=m.querySelector('.in');await curToEl(inp,350);ring(inp,2);await click();
+ inp.innerHTML=`<img alt="" src="${IMG[a.f]}" style="width:22px;height:22px;vertical-align:middle;border-radius:3px"> ${a.f}`;await sleep(500);
+ clearRings();await curToEl(m.querySelector('.ok'),350);await click();m.remove();
+ if(!D.media.includes(a.f))D.media.push(a.f);renderD();const el=document.querySelector(`[data-m="${a.f}"]`);ring(el,2);await sleep(700);
+}
+function clearInst(keep){ws.getTopBlocks(false).forEach(b=>{if(!keep.includes(b.id))b.dispose(false)})}
+async function aClear(a,inst){
+ if(inst){clearInst(a.keep);return}
+ const del=ws.getTopBlocks(true).filter(b=>!a.keep.includes(b.id));
+ setCap(undefined,'→ 選取積木，按鍵盤 Delete 刪掉（一共 '+del.length+' 組）');
+ for(const b of del){const xy=b.getRelativeToSurfaceXY();await ensureVisible(xy.x,xy.y,true);await flush();const r=b.getSvgRoot().getBoundingClientRect();await curTo(r.left+14,r.top+10,curFast?150:220);ring(b.getSvgRoot(),2);await click();await sleep(120);clearRings();b.dispose(false,true)}
+ await ensureVisible(20,200,false);await sleep(500);
+}
+
 /* ============ 切換工作區 ============ */
 let tabNow='designer';
 function setTab(v){tabNow=v;$('#designer').classList.toggle('on',v==='designer');$('#blocks').classList.toggle('on',v==='blocks');$('#tabD').setAttribute('aria-pressed',v==='designer');$('#tabB').setAttribute('aria-pressed',v==='blocks');if(v==='blocks'){Blockly.svgResize(ws)}}
@@ -586,6 +742,8 @@ async function run(a,inst){
   case 'tab':return aTab(a,inst);
   case 'blk':return aBlk(a,inst);
   case 'dup':return aDup(a,inst);
+  case 'media':return aMedia(a,inst);
+  case 'clear':return aClear(a,inst);
  }
 }
 /* 瞬間版（重播用，一定要同步執行，順序才不會亂） */
@@ -597,6 +755,8 @@ function runInst(a){
   case 'add':dAdd(a.t,a.into,a.name);break;
   case 'ren':D.sel=[a.c];dRename(a.c,a.to);break;
   case 'tab':setTab(a.v);break;
+  case 'media':if(!D.media.includes(a.f))D.media.push(a.f);break;
+  case 'clear':clearInst(a.keep);break;
   case 'blk':{const w=a.s;const b=makeBlock({type:w.type,id:w.id,fields:w.fields||{}});placeAndConnect(b,a.to);break}
   case 'dup':{const src=ws.getBlockById(a.src);let st=Blockly.serialization.blocks.save(src,{addCoordinates:false,addNextBlocks:false,saveIds:true});st=renameIds(st,a.ren[0],a.ren[1]);const b=makeBlock(st);placeAndConnect(b,a.to);applySet(a.set);break}
  }
@@ -612,7 +772,7 @@ function autoSay(a){
 }
 
 /* ============ 播放控制 ============ */
-let pid=null,seg=null,ai=0,playing=false,busy=null,mode='demo';
+let pid=null,seg=null,ai=0,playing=false,busy=null,mode='demo',tbV2=false;
 function replayTo(n){
  dReset();
  Blockly.Events.disable();
@@ -640,6 +800,7 @@ async function openPage(id,autoplay){
  $('#lesson').style.setProperty('--sc',`var(--s${s})`);
  $('#pid').textContent=id;$('#ptitle').textContent=t;$('#psel').value=id;document.title=id+' '+t+'｜App Inventor 模擬器';
  try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':''))}catch(e){}
+ const v2=ORDER.indexOf(id)>=ORDER.indexOf(V2START);if(v2!==tbV2){tbV2=v2;ws.updateToolbox(toolboxDef(v2))}
  replayTo(seg.start);
  setTab(seg.tab);
  if(seg.tab==='blocks'){await flush();focusStart()}

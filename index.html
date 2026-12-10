@@ -312,7 +312,7 @@ const GRP={A0:'A0 流程圖符號',A1:'A1 規則拆解',A2:'A2 流程圖與時�
 
 /* ---------- 頁面內容 ---------- */
 /* 有動態示範（sim.html）的頁面 */
-const SIMP=new Set(['B1-1','B1-2','B2-1','B2-2','B3-1','B3-2','C1-1','C1-2','C2-1','C2-2','C2-3','C2-4','D1-1','D1-2','D1-3','D1-4','E1-1','E1-2','E2-1','E2-2']);
+const SIMP=new Set(['B1-1','B1-2','B2-1','B2-2','B3-1','B3-2','C1-1','C1-2','C2-1','C2-2','C2-3','C2-4','D1-1','D1-2','D1-3','D1-4','E1-1','E1-2','E2-1','E2-2','F1-1','F2-1','F2-2','F2-3','F2-4','F3-1','F3-2','F3-3']);
 const PAGES=[
 {id:'總覽',g:'O',s:'O',type:'overview'},
 
@@ -503,15 +503,15 @@ const PAGES=[
  memo:'<b>減到零就翻面</b>。下一秒時間是 0，又會抽新的秒數，於是一直循環。'},
 {id:'F2-4',g:'F2',s:'F',title:'複製成九個計時器',why:'九個計時器的程式一樣，只差編號。這次每份要改的地方比較多。',
  steps:['複製「當 計時器1.計時」8 次。','每份把所有的 1 改成 N（看下面檢查表）。'],
- extra:`<ul class="check"><li>事件：當 計時器<b>N</b>.計時</li><li>四個 地鼠時間<b>N</b>（判斷、抽秒數、減一兩處、減完判斷）</li><li>三個 按鈕<b>N</b>.圖像（判斷 1 個、設定 2 個）</li></ul>`,
- memo:'每份<b>改 8 處</b>。改完數一數：每個計時器裡只能出現同一個號碼。',pit:'漏改一個「地鼠時間」，會變成兩個洞共用一個倒數，地鼠一起出現一起消失。'},
+ extra:`<ul class="check"><li>事件：當 計時器<b>N</b>.計時</li><li>五個 地鼠時間<b>N</b>（判斷、抽秒數、減一兩處、減完判斷）</li><li>三個 按鈕<b>N</b>.圖像（判斷 1 個、設定 2 個）</li></ul>`,
+ memo:'每份<b>改 9 處</b>。改完數一數：每個計時器裡只能出現同一個號碼。',pit:'漏改一個「地鼠時間」，會變成兩個洞共用一個倒數，地鼠一起出現一起消失。'},
 {id:'F3-1',g:'F3',s:'F',title:'V2 開始按鈕：打開十個計時器',why:'V2 沒有遊戲狀態，用計時器開關控制。開始時歸零，並打開遊戲計時器和九個洞的計時器。',
- steps:['<kbd>當 按鈕_Start.被點選</kbd>：設 遊戲時間 30、分數 0。','<kbd>設 計時器_遊戲時間.啟用計時 為 真</kbd>。','<kbd>設 計時器1.啟用計時 為 真</kbd>，複製到計時器9。'],
- blocks:ev('按鈕_Start','被點選','Click',setg('遊戲時間',num(30))+setg('分數',num(0))+set(GT,'啟用計時','TimerEnabled',T)+set('計時器1','啟用計時','TimerEnabled',T,H)+set('計時器2','啟用計時','TimerEnabled',T,H)+more('計時器3 到 計時器9 也設為 真（共 9 塊）')),
+ steps:['<kbd>當 按鈕_START.被點選</kbd>：設 遊戲時間 30、分數 0。','<kbd>設 計時器_遊戲時間.啟用計時 為 真</kbd>。','<kbd>設 計時器1.啟用計時 為 真</kbd>，複製到計時器9。'],
+ blocks:ev('按鈕_START','被點選','Click',setg('遊戲時間',num(30))+setg('分數',num(0))+set(GT,'啟用計時','TimerEnabled',T)+set('計時器1','啟用計時','TimerEnabled',T,H)+set('計時器2','啟用計時','TimerEnabled',T,H)+more('計時器3 到 計時器9 也設為 真（共 9 塊）')),
  memo:'V2 用<b>計時器開關</b>代替遊戲狀態：計時器沒開，地鼠就不會出現。'},
 {id:'F3-2',g:'F3',s:'F',title:'V2 點擊：看圖像判斷',why:'V2 不用比對號碼，直接看按鈕現在是不是地鼠圖片。',
- steps:['<kbd>當 按鈕1.被點選</kbd>：<kbd>如果 按鈕1.圖像 = "mole.png"</kbd>。','則：分數 +1、更新 <kbd>標籤_計分</kbd>（影片的名稱）、<kbd>設 按鈕1.圖像 為 "hole.png"</kbd>。','加 <kbd>設置 全域 地鼠時間1 為 0</kbd>：下一秒重新抽秒數。','複製成 9 份，每份改 4 處（事件、判斷、設圖、時間格子）。'],
- blocks:ev('按鈕1','被點選','Click',ifb(imgEq(1,'mole.png'),setg('分數',op(gv('分數'),'+',num(1)))+set('標籤_計分','文字','Text',gv('分數'))+imgSet(1,'hole.png',H)+setg('地鼠時間1',num(0),H))),
+ steps:['<kbd>當 按鈕1.被點選</kbd>：<kbd>如果 按鈕1.圖像 = "mole.png"</kbd>。','則：分數 +1、更新 <kbd>標籤_分數</kbd>（影片裡叫 標籤_計分）、<kbd>設 按鈕1.圖像 為 "hole.png"</kbd>。','加 <kbd>設置 全域 地鼠時間1 為 0</kbd>：下一秒重新抽秒數。','複製成 9 份，每份改 4 處（事件、判斷、設圖、時間格子）。'],
+ blocks:ev('按鈕1','被點選','Click',ifb(imgEq(1,'mole.png'),setg('分數',op(gv('分數'),'+',num(1)))+set('標籤_分數','文字','Text',gv('分數'))+imgSet(1,'hole.png',H)+setg('地鼠時間1',num(0),H))),
  memo:'打中＝<b>變回地洞</b>，所以不用關按鈕也不會重複加分（再點一次已經不是 mole.png）。'},
 {id:'F3-3',g:'F3',s:'F',title:'V2 時間到：關掉十個計時器',why:'倒數到 0，遊戲計時器和九個洞的計時器全部關掉，地鼠就停住了。',
  steps:['<kbd>當 計時器_遊戲時間.計時</kbd>：減一、更新 <kbd>標籤_時間</kbd>（同 E2-1）。','<kbd>如果 遊戲時間 = 0</kbd>：關 計時器_遊戲時間，再關 計時器1～9。','（加分）也可以把 9 個按鈕的圖像都設回 hole.png，畫面比較乾淨。'],
@@ -585,7 +585,7 @@ function overview(){
   <div class="when"><span class="n">4</span><div><em>當</em> 遊戲計時器響 → 減一秒，到 0 就關計時、關狀態、開按鈕 <small>（E2）</small></div></div>
  </div>
  <h3>怎麼用這個助手</h3>
- <ol class="steps"><li>B～E 每一頁都有 <kbd>🎬 看動態示範</kbd>：在模擬的 App Inventor 裡看游標一步一步做，看完可以按「換我做」自己拼拼看，再到真的 App Inventor 照做。</li><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的學習紀錄，用學校 Google 帳號登入就會自動交給老師。</li></ol>
+ <ol class="steps"><li>B～F 的操作頁都有 <kbd>🎬 看動態示範</kbd>：在模擬的 App Inventor 裡看游標一步一步做，看完可以按「換我做」自己拼拼看，再到真的 App Inventor 照做。</li><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的學習紀錄，用學校 Google 帳號登入就會自動交給老師。</li></ol>
  <p class="crumb src">參考影片（楊智超老師）：<a href="https://www.youtube.com/watch?v=RtalJybYKJ8" target="_blank" rel="noopener">115 宜蘭縣科技競賽 APP 打地鼠示範教學</a>、<a href="https://www.youtube.com/watch?v=qpCgt7GYXk8" target="_blank" rel="noopener">打地鼠解題參考（含 V2）</a></p>`;
 }
 function finalPage(){
