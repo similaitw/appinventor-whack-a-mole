@@ -225,7 +225,7 @@ let ws;
 function initBlockly(){
  defBlocks();
  const theme=Blockly.Theme.defineTheme('ai',{base:Blockly.Themes.Classic,fontStyle:{family:'"Noto Sans TC",system-ui,sans-serif',size:11,weight:'500'},componentStyles:{workspaceBackgroundColour:'#ffffff',toolboxBackgroundColour:'#f6f6f6',flyoutBackgroundColour:'#e9eef2',flyoutOpacity:.95}});
- ws=Blockly.inject('bw',{toolbox:toolboxDef('Screen1'),theme,renderer:'geras',media:'../vendor/blockly/media/',sounds:false,trashcan:true,
+ ws=Blockly.inject('bw',{toolbox:toolboxDef('Screen1'),theme,renderer:'geras',media:'../../vendor/blockly/media/',sounds:false,trashcan:true,
   zoom:{controls:true,wheel:false,startScale:window.innerWidth<600?.62:.8,maxScale:1.6,minScale:.3},
   move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#e6e6e6',snap:false}});
 }

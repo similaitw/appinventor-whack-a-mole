@@ -150,7 +150,7 @@ const copy=async t=>{try{await navigator.clipboard.writeText(t);toast('已複製
 const when=ts=>ts?new Date(ts).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 const base=()=>new URL('./',location.href).href;
 /* 每個課程的學生頁路徑（同一個網站裡的不同教學） */
-const COURSE_PATH={'打地鼠':'','居家小管家':'life/'};
+const COURSE_PATH={'打地鼠':'game/whack-a-mole/','居家小管家':'life/home-helper/'};
 const cmpCls=(a,b)=>String(a).localeCompare(String(b),'zh-Hant',{numeric:true});
 /* 各站進度字串 "A想:100|B擺:50" → [{k,label,pct}] */
 const parseSt=t=>String(t||'').split('|').filter(Boolean).map(x=>{const[l,v]=x.split(':');return{k:/^[A-F]/.test(l)?l[0]:'',label:l.replace(/^([A-F])/,'$1 '),pct:Number(v)||0}});
