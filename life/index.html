@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>居家小管家 App Inventor 助手</title>
+<meta name="claude:search" content="App Inventor 生活應用組題目「居家小管家」（主畫面＋喝水記錄、泡麵計時器、今日小任務、待買清單五個畫面）的分段教學助手。依口訣「想、開、喝、泡、抽、買」把流程圖規劃、多畫面切換、TinyDB 存檔、計時器倒數、清單隨機抽與清單顯示器，編成 A1-1 起一頁一個概念的步驟卡，附中文積木示意、流程圖與動態示範。可開成置頂浮動視窗，一邊操作 App Inventor 一邊看。">
+<script src="../config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 教室工作卡，親切、清楚，一頁只講一件事
+   IDEA: App Inventor 積木工作台＋可撕下來貼在螢幕邊的步驟卡
+   PICTURE: 中文積木示意、流程圖與手機畫面示意；首頁是六站路線與主畫面
+   COLOUR and TYPE: 居家深藍為主、珊瑚橘強調（跟打地鼠的橄欖綠區分）；Noto Sans TC
+   LAYOUT: 寬螢幕左目錄右卡片；窄（浮動視窗）目錄收成抽屜 */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#12151d);--card:light-dark(#ffffff,#1b2030);--ink:light-dark(#1d2433,#e6e9f2);--mute:light-dark(#5d6678,#a3abbd);--line:light-dark(#d5dbe7,#323a4f);--g:#e0705a;--gd:light-dark(#24467a,#8fb0ec);--soil:light-dark(#b5523b,#f0a08a);--gold:#ef8a5f;--soft:light-dark(#e8eef9,#222a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--gd);color:light-dark(#fff,#16180f);flex-wrap:wrap}
+.top h1{font-size:17px;margin:0;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 small{font-weight:500;opacity:.85;margin-left:6px;font-size:13px}
+.tb{border:0;border-radius:10px;padding:0 10px;min-height:40px;background:rgba(255,255,255,.2);color:inherit;font-size:14px;font-weight:700;white-space:nowrap}
+.tb[aria-pressed=true]{background:var(--gold);color:#22261a}
+.prog{height:5px;background:rgba(255,255,255,.25);flex-basis:100%;border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+.mid{display:grid;grid-template-columns:280px minmax(0,1fr);overflow:hidden}
+nav{overflow-y:auto;border-right:1px solid var(--line);padding:10px 8px 40px;background:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:2px 4px 10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;min-height:36px;padding:0 11px;font-size:14px;font-weight:700}
+.sA{--sc:light-dark(#b0306a,#ef8fb8)}.sB{--sc:light-dark(#3949ab,#9fa8ef)}.sC{--sc:light-dark(#0277bd,#6cc3f5)}.sD{--sc:light-dark(#a15c07,#e8b060)}.sE{--sc:light-dark(#00796b,#5fcfbf)}.sF{--sc:light-dark(#7b1fa2,#cf8be8)}.sO,.sZ,.sall{--sc:var(--gd)}
+.chip{border-color:var(--sc,var(--line))}.chip[aria-pressed=true]{background:var(--sc);color:#fff;border-color:transparent}
+.sec{margin:10px 0 2px;padding:4px 8px;font-weight:900;font-size:15px;color:var(--sc,var(--gd));border-left:4px solid var(--sc,transparent)}
+.grp{font-size:13px;color:var(--mute);padding:6px 8px 2px 12px;font-weight:700}
+.it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:7px 8px 7px 16px;border-radius:8px;font-size:14px;min-height:40px}
+.it:hover{background:var(--soft)}
+.it.on{background:var(--soft);box-shadow:inset 4px 0 var(--sc,var(--g));font-weight:700}
+.it .id{font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--sc,var(--soil));min-width:44px}
+.it .ok{margin-left:auto;color:var(--g);font-weight:900}
+main{overflow-y:auto;padding:18px clamp(14px,3vw,36px) 40px}
+.card{max-width:800px;margin:0 auto}
+.crumb{font-size:13px;color:var(--mute);font-weight:700}
+.crumb b{color:var(--sc,var(--soil))}
+.card{border-top:6px solid var(--sc,transparent);padding-top:12px;border-radius:4px}
+.pid{display:inline-block;font:900 15px/1 ui-monospace,Menlo,monospace;background:var(--sc,var(--gold));color:#fff;padding:6px 9px;border-radius:7px;margin-right:8px;vertical-align:4px}
+h2{font-size:clamp(23px,4vw,34px);line-height:1.15;margin:8px 0 10px;font-weight:900;text-wrap:balance}
+.why{font-size:17px;margin:0 0 14px;padding:10px 14px;background:var(--soft);border-radius:10px}
+h3{font-size:15px;margin:18px 0 6px;color:var(--sc,var(--gd))}
+ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 38px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--sc,var(--gd));color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center}
+kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.memo{margin:16px 0;padding:12px 14px 12px 50px;border-radius:12px;background:light-dark(#fdeee8,#3a2620);position:relative}
+.memo::before{content:"記";position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:8px;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
+.pit{margin:10px 0;padding:10px 14px;border-left:4px solid #c8553d;background:light-dark(#fbebe6,#3a201a);border-radius:0 10px 10px 0;font-size:15px}
+.vid{margin:10px 0;padding:10px 14px;border-left:4px solid var(--g);background:var(--soft);border-radius:0 10px 10px 0;font-size:15px}
+.done{display:flex;align-items:center;gap:10px;margin:20px 0 0;padding:12px 14px;border:2px dashed var(--line);border-radius:12px;font-weight:700;cursor:pointer;min-height:48px}
+.done input{width:22px;height:22px;accent-color:var(--g)}
+.foot{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:var(--card)}
+.nb{flex:1;border:0;border-radius:12px;min-height:46px;font-weight:900;background:var(--soft);color:var(--ink);padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb.nx{background:var(--gd);color:var(--card)}
+.nb:disabled{opacity:.35;cursor:default}
+#ph{display:none;place-items:center;height:100vh;text-align:center;padding:24px}
+#ph.show{display:grid}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90%;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.show{opacity:1}
+@media(max-width:760px){
+ .mid{grid-template-columns:minmax(0,1fr);position:relative}
+ nav{position:absolute;inset:0 15% 0 0;z-index:5;transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.25)}
+ nav.open{transform:none}
+ .top h1 small{display:none}
+ main{padding:14px 14px 30px}
+}
+@media(min-width:761px){#menuBtn{display:none}}
+</style>
+<style>
+/* 積木（App Inventor 中文介面配色示意） */
+.blocks{margin:10px 0;padding:14px;border-radius:12px;overflow-x:auto;background:light-dark(#fafaf6,#121410);background-image:radial-gradient(light-dark(#d9d6c8,#2c2f24) 1px,transparent 1px);background-size:16px 16px;border:1px solid var(--line);position:relative;transition:filter .25s}
+.blocks .lab{position:absolute;right:8px;top:4px;font-size:12px;color:var(--mute)}
+.mem .blocks:not(.reveal){filter:blur(7px);cursor:pointer}
+.b{display:block;width:max-content;border-radius:6px;padding:4px 9px;margin:4px 0;color:#fff;font:600 14px/1.75 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.18);white-space:nowrap}
+.b .row{display:flex;align-items:flex-start;gap:6px;margin:3px 0}
+.b .dl{padding:4px 2px 0;min-width:2.2em}
+.b .in{padding:3px 6px;min-height:24px;min-width:60px;border-radius:4px;background:rgba(0,0,0,.14)}
+.ev{background:#c98a14}.ctl{background:#b2862b}
+.var{background:#d0632c}.set{background:#2f7a4b}
+.v{display:inline-block;border-radius:11px;padding:0 8px;margin:1px 2px;color:#fff;border:1px solid rgba(0,0,0,.2);font-weight:600}
+.v.math{background:#3b6fb6}.v.list{background:#4f8fd0}.v.call{background:#7c5385}.b.call{background:#7c5385}.b.list{background:#4f8fd0}.b .h{white-space:nowrap}.v.text{background:#b3365b}.v.var{background:#e07a3f}.v.get{background:#4ba36c}.v.logic{background:#6fa33a}
+.nm{font-style:normal;background:rgba(255,255,255,.92);color:#2a2a2a;border-radius:4px;padding:0 5px}
+.en{font-size:11px;font-weight:500;opacity:.8;margin-left:3px;font-family:ui-monospace,Menlo,monospace}
+.noen .en{display:none}
+.hl{outline:3px dashed #ffd83a;outline-offset:2px}
+.more{font-size:13px;color:var(--mute);margin:4px 0 4px 4px;font-weight:700;white-space:nowrap}
+.legend{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.legend span{outline:2px dashed #e0b400;padding:0 4px;border-radius:3px}
+</style>
+<style>
+/* 流程圖、時間軸、九宮格 */
+.fcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:10px 0}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fct{font-weight:900;color:var(--soil);font-size:14px;margin-bottom:6px}
+.fsv{width:100%;height:auto;display:block;max-width:420px;margin:0 auto}
+.fsv.lg{max-width:560px;margin:8px 0}
+.fsv text{font:600 13px "Noto Sans TC",sans-serif;fill:var(--ink)}
+.fsv .fl{font-size:12px;font-weight:900;fill:#c0392b}
+.fsv .fb{font-size:15px;font-weight:900}.fsv .fm{font-size:12px;fill:var(--mute)}
+.fsv .s{stroke-width:1.6}
+.fsv .term{fill:light-dark(#ece4f7,#3a3150);stroke:light-dark(#8a6fb8,#a58fd0)}
+.fsv .proc{fill:light-dark(#fbe3bf,#4a3a1e);stroke:light-dark(#d18f33,#b3843a)}
+.fsv .dec{fill:light-dark(#f6d38e,#6a4f22);stroke:light-dark(#b8862a,#d2a54a)}
+.fsv .io{fill:light-dark(#dcefc4,#2f4219);stroke:light-dark(#6f9a2f,#8fb84f)}
+.fsv .fe{fill:none;stroke:var(--mute);stroke-width:1.6}.fsv .fh{fill:var(--mute)}
+.tlw{overflow-x:auto;margin:10px 0}.tlw .tl{margin:0}
+.tl{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.tl text{font:600 13px "Noto Sans TC",sans-serif;fill:var(--ink)}
+.tl .mu{fill:var(--mute);font-size:12px}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;margin:10px 0}
+.grid9 span{aspect-ratio:1.4;display:grid;place-items:center;background:light-dark(#e8e8e8,#2c2f24);border-radius:6px;font:900 13px ui-monospace,Menlo,monospace;color:var(--mute);position:relative}
+.grid9 span b{font-size:26px;line-height:1}
+.phone{max-width:260px;border:8px solid #222;border-radius:22px;overflow:hidden;background:#fff;color:#222;margin:10px 0}
+.phone .tt{background:#3f51b5;color:#fff;padding:8px 12px;font-weight:700}
+.phone .bar{background:#ffeb3b;text-align:center;padding:4px;font-size:14px;font-weight:700}
+.phone .bar i{font-style:normal;color:#d32f2f}
+.phone .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;background:#fff}
+.phone .g span{background:#ddd;aspect-ratio:1.2;display:grid;place-items:center;font-size:28px;border-radius:3px}
+.phones{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin:10px 0}.phones .phone{flex:0 0 210px;margin:0}
+.ph2 .tt{background:#555}.ph2 .pbody{padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:250px;font-size:14px}
+.ph2 .pt{font-weight:900;color:#2f56b5;font-size:18px}.ph2 .pbn{background:#ddd;border-radius:3px;padding:6px 10px;width:70%;text-align:center;font-size:14px}
+.ph2 .row2{display:flex;gap:4px;width:100%}.ph2 .row2 .pbn{flex:1;width:auto}.ph2 .lv{background:#111;color:#eee;width:100%;min-height:96px;font-size:13px;padding:4px 8px;line-height:1.8}.ph2 .tx{border:1px solid #999;flex:1;padding:4px;font-size:13px;color:#999}
+.phone .st{background:#ffc107;text-align:center;padding:8px;font-weight:700;margin:0 6px 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+.tbl th{font-size:13px;color:var(--mute)}
+.tbl td:first-child{font-weight:900;color:var(--soil);white-space:nowrap}
+.cp{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--gd);color:var(--card);font-weight:900}
+.imgs{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+.imgs figure{margin:0;text-align:center;font-size:13px}
+.imgs img{width:110px;height:110px;border-radius:12px;display:block;margin-bottom:6px;background:var(--soft)}
+.check{list-style:none;padding:0;margin:6px 0}
+.check li{padding:4px 0 4px 28px;position:relative}
+.check li::before{content:"☐";position:absolute;left:4px;color:var(--gd);font-weight:900}
+</style>
+<style>
+/* 首頁、複習 */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px;align-items:center}
+.road{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0}
+.stn{border:0;border-radius:14px;padding:10px 2px;text-align:center;background:var(--card);border-bottom:5px solid var(--sc);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.stn b{display:block;font-size:28px;line-height:1.1;font-weight:900;color:var(--sc)}
+.stn .lt{color:var(--sc)!important}
+.stn small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.stn .lt{font:900 13px ui-monospace,Menlo,monospace;color:var(--soil)}
+.whens{display:grid;gap:8px;margin:10px 0}
+.when{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.when .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
+.when em{font-style:normal;font-weight:900;color:var(--soil)}
+.qa{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0;min-height:48px}
+.qa .a{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--gd);font-weight:700}
+.qa.open .a{display:block}
+.qa .q::before{content:"Q ";font-weight:900;color:var(--soil)}
+.src a{color:var(--gd);font-weight:700}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}.hero .phone{display:none}.road{grid-template-columns:repeat(3,minmax(0,1fr))}.stn b{font-size:24px}}
+.rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.rsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.rsum b{display:block;font-size:clamp(24px,5vw,34px);line-height:1.1;color:var(--gd)}.rsum small{font-size:13px;color:var(--mute);font-weight:700}
+.rb{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:6px 0;font-weight:700}
+.rk{color:var(--sc)}.rt{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.rt i{display:block;height:100%;background:var(--sc);border-radius:7px}.rp{text-align:right;font-variant-numeric:tabular-nums}
+.rid{color:var(--sc)}.fast{display:inline-block;background:#c8553d;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:900}
+.rtbl td:first-child{white-space:nowrap}.rtbl td:nth-child(3),.rtbl td:nth-child(4){white-space:nowrap;font-size:14px}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.gbox p{margin:4px 0}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.simbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--sc,var(--gd));background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;margin:0 0 16px;font-weight:700}
+.simbtn .ic{font-size:30px;line-height:1}
+.simbtn b{display:block;color:var(--sc,var(--gd));font-size:17px}
+.simbtn small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.simbtn:hover{background:var(--soft)}
+#simov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;padding:12px}
+#simov.show{display:block}
+#simov iframe{width:100%;height:100%;border:0;border-radius:12px;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+@media (max-width:600px){#simov{padding:0}#simov iframe{border-radius:0}}
+.scroll{overflow-x:auto}
+.clsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.clsrow label{font-weight:900}.clsrow input.seat{width:4.5em}
+.clsrow input{font:inherit;font-size:16px;width:8em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+</style>
+
+<div id="ph"><div><p style="font-size:44px;margin:0">📌</p><h2>助手已經浮到最上層了</h2><p>切換到 App Inventor 分頁操作即可。<br>關掉浮動視窗，助手會回到這裡。</p></div></div>
+
+<div id="app">
+ <header class="top">
+  <button class="tb" id="menuBtn" aria-label="目錄">☰ 目錄</button>
+  <h1>居家小管家助手<small>App Inventor 生活應用組・想開喝泡抽買</small></h1>
+  <button class="tb" id="enBtn" aria-pressed="true" title="積木旁顯示英文介面對照">英</button>
+  <button class="tb" id="recBtn" title="我的學習紀錄">紀錄</button>
+  <button class="tb" id="memBtn" aria-pressed="false" title="先遮住積木，自己回想後再看">記憶</button>
+  <button class="tb" id="floatBtn" title="開成置頂浮動視窗">📌 浮動</button>
+  <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+ </header>
+ <div class="mid">
+  <nav id="nav" aria-label="課程目錄"></nav>
+  <main id="main"><div class="card" id="card"></div></main>
+ </div>
+ <footer class="foot">
+  <button class="nb" id="prev">← 上一頁</button>
+  <button class="nb nx" id="next">下一頁 →</button>
+ </footer>
+ <div id="toast" role="status"></div>
+ <div id="simov" role="dialog" aria-label="App Inventor 模擬器"></div>
+</div>
+
+<script>
+{
+/* ---------- 積木小工具（中文介面，附英文） ---------- */
+const en=t=>`<small class="en">${t}</small>`;
+const v=(c,t)=>`<span class="v ${c}">${t}</span>`;
+const num=n=>v('math',n), txt=s=>v('text',`“${s}”`);
+const gv=n=>v('var',`取得${en('get')} <i class="nm">全域 ${n}</i>`);
+const cg=(c,p,pe)=>v('get',`<i class="nm">${c}</i> . <i class="nm">${p}</i>${en(pe)}`);
+const op=(a,o,b)=>v('math',`${a} ${o} ${b}`);
+const rnd=(a,b)=>v('math',`從 ${a} 到 ${b} 之間的隨機整數${en('random integer')}`);
+const T=v('logic','真'+en('true')),F=v('logic','假'+en('false'));
+const row=(l,b)=>`<div class="row"><span class="dl">${l}</span><div class="in">${b||''}</div></div>`;
+const ev=(comp,ez,ee,body,c='')=>`<div class="b ev ${c}"><div class="h">當 <i class="nm">${comp}</i> .${ez}${en('when .'+ee)}</div>${row('執行',body)}</div>`;
+const ifb=(cond,then,els,c='')=>`<div class="b ctl ${c}"><div class="h">如果${en('if')} ${cond}</div>${row('則',then)}${els!==undefined?row('否則',els):''}</div>`;
+const init=(n,val,c='')=>`<div class="b var ${c}">初始化全域變數${en('initialize global')} <i class="nm">${n}</i> 為 ${val}</div>`;
+const setg=(n,val,c='')=>`<div class="b var ${c}">設置${en('set')} <i class="nm">全域 ${n}</i> 為 ${val}</div>`;
+const set=(comp,p,pe,val,c='')=>`<div class="b set ${c}">設 <i class="nm">${comp}</i> . <i class="nm">${p}</i>${en('set .'+pe)} 為 ${val}</div>`;
+const more=t=>`<div class="more">⋯ ${t}</div>`;
+const H='hl';
+const BL=(html,lab='積木示意')=>`<div class="blocks"><span class="lab">${lab}</span>${html}</div>`;
+
+/* 居家小管家：新積木 */
+const joinv=(...it)=>v('text',`合併文字${en('join')} ${it.join(' ')}`);
+const mklist=it=>v('list',`建立清單${en('make a list')} ${it.join(' ')}`);
+const emptyL=v('list',`建立空清單${en('create empty list')}`);
+const pickL=l=>v('list',`隨機選取清單項目${en('pick a random item')} 清單 ${l}`);
+const isEmp=x=>v('text',`是否為空${en('is empty')} ${x}`);
+const dbget=(tag,def)=>v('call',`呼叫 <i class="nm">TinyDB1</i> .取得數值${en('GetValue')} 標籤 ${tag} 無標籤時之回傳值 ${def}`);
+const callS=(comp,m,me,args,c='')=>`<div class="b call ${c}"><div class="h">呼叫 <i class="nm">${comp}</i> .${m}${en('call .'+me)}</div>${args.map(([l,val])=>row(l,val)).join('')}</div>`;
+const openS=(name,c='')=>`<div class="b ctl ${c}">開啟另一畫面${en('open another screen')} 畫面名稱 ${txt(name)}</div>`;
+const closeS=(c='')=>`<div class="b ctl ${c}">關閉畫面${en('close screen')}</div>`;
+const procDef=(name,body,c='')=>`<div class="b call ${c}"><div class="h">定義程序${en('to procedure')} <i class="nm">${name}</i></div>${row('執行',body)}</div>`;
+const callP=(name,c='')=>`<div class="b call ${c}">呼叫${en('call')} <i class="nm">${name}</i></div>`;
+const addItem=(l,item,c='')=>`<div class="b list ${c}"><div class="h">增加清單項目${en('add items to list')}</div>${row('清單',l)}${row('項目',item)}</div>`;
+const rmItem=(l,idx,c='')=>`<div class="b list ${c}"><div class="h">刪除清單項目${en('remove list item')}</div>${row('清單',l)}${row('第幾個',idx)}</div>`;
+const store=(tag,val,c)=>callS('TinyDB1','儲存數值','StoreValue',[['標籤',txt(tag)],['儲存值',val]],c);
+const alertB=(msg,c)=>callS('Notifier1','顯示警告訊息','ShowAlert',[['通知',msg]],c);
+const homeB=c=>ev('btn主畫面','被點選','Click',closeS(),c);
+
+/* Screen1 主畫面 */
+const openBlk=(b,s,c)=>ev(b,'被點選','Click',openS(s),c);
+const S1_ALL=c=>openBlk('btn喝水','Screen2')+openBlk('btn泡麵','Screen3',c)+openBlk('btn小任務','Screen4',c)+openBlk('btn待買清單','Screen5',c);
+/* Screen2 喝水記錄 */
+const W_decl=c=>init('杯數',num(0),c);
+const W_show=c=>procDef('showCups',set('lbl喝水杯數','文字','Text',joinv(txt('今天喝了 '),gv('杯數'),txt(' 杯水'))),c);
+const W_init=c=>ev('Screen2','初始化','Initialize',setg('杯數',dbget(txt('cups'),num(0)))+callP('showCups'),c);
+const W_drink=(c1,c2)=>ev('btn喝水','被點選','Click',setg('杯數',op(gv('杯數'),'+',num(1)),c1)+store('cups',gv('杯數'),c1)+callP('showCups',c1)+(c2!==undefined?ifb(op(gv('杯數'),'=',num(8)),alertB(txt('今天的喝水目標達成！')),undefined,c2):''));
+const W_zero=c=>ev('btn歸零','被點選','Click',setg('杯數',num(0))+store('cups',gv('杯數'))+callP('showCups'),c);
+/* Screen3 泡麵計時器 */
+const N_decl=c=>init('sec',num(180),c);
+const lblSec=c=>set('lbl剩餘時間','文字','Text',joinv(txt('還剩 '),gv('sec'),txt(' 秒')),c);
+const clk=(b,c)=>set('Clock1','啟用計時','TimerEnabled',b,c);
+const N_start=c=>ev('btn開始泡麵','被點選','Click',setg('sec',num(180))+lblSec()+clk(T),c);
+const N_tick=(c1,c2)=>ev('Clock1','計時','Timer',setg('sec',op(gv('sec'),'−',num(1)),c1)+lblSec(c1)+(c2!==undefined?ifb(op(gv('sec'),'≤',num(0)),clk(F)+callS('Sound1','震動','Vibrate',[['毫秒數',num(1000)]])+alertB(txt('泡麵好了，開動！')),undefined,c2):''));
+const N_stop=c=>ev('btn停止','被點選','Click',clk(F)+setg('sec',num(180))+set('lbl剩餘時間','文字','Text',txt('還剩 180 秒')),c);
+const N_home=c=>ev('btn主畫面','被點選','Click',clk(F)+closeS(),c);
+/* Screen4 今日小任務 */
+const TASKS=['倒垃圾','澆花','摺衣服','擦桌子','整理書桌'];
+const K_decl=c=>init('任務清單',mklist(TASKS.map(t=>txt(t))),c);
+const K_draw=c=>ev('btn抽任務','被點選','Click',alertB(joinv(txt('今天的小任務：'),pickL(gv('任務清單')))),c);
+/* Screen5 待買清單 */
+const TXT=cg('txt輸入項目','文字','Text');
+const S_decl=c=>init('購物清單',emptyL,c);
+const lvSet=c=>set('lv待買清單','元素','Elements',gv('購物清單'),c);
+const S_init=c=>ev('Screen5','初始化','Initialize',setg('購物清單',dbget(txt('shop'),emptyL))+lvSet(),c);
+const S_save=c=>procDef('儲存待買項目',store('shop',gv('購物清單'))+lvSet(),c);
+const S_add=(c1,c2)=>ev('btn加入清單','被點選','Click',ifb(isEmp(TXT),alertB(txt('請先輸入要買的東西')),c2===undefined?'':addItem(gv('購物清單'),TXT,c2)+callP('儲存待買項目',c2)+set('txt輸入項目','文字','Text',txt(''),c2),c1));
+const S_del=c=>ev('lv待買清單','選擇完成','AfterPicking',rmItem(gv('購物清單'),cg('lv待買清單','選中項索引','SelectionIndex'))+callP('儲存待買項目'),c);
+const S_clear=c=>ev('btn清空','被點選','Click',setg('購物清單',emptyL)+callP('儲存待買項目'),c);
+
+/* ---------- 流程圖 ---------- */
+/* 標準符號（ISO 5807）：term 起止＝膠囊、proc 處理＝長方形、io 輸入輸出＝平行四邊形、dec 判斷＝菱形 */
+let FCN=0;
+const uw=ch=>/[\x00-\x7f]/.test(ch)?0.55:1;
+function wrap(s,max){const toks=s.match(/[A-Za-z0-9_.\-]+|\s+|./gu)||[];const out=[];let cur='',w=0;for(const t of toks){const tw=[...t].reduce((a,c)=>a+uw(c),0);if(w+tw>max&&cur.trim()){out.push(cur.trim());cur='';w=0;if(/^\s+$/.test(t))continue}cur+=t;w+=tw}if(cur.trim())out.push(cur.trim());return out}
+const NH=(t,l)=>t==='dec'?Math.max(66,l*16+40):Math.max(34,l*16+16);
+function shape(t,x,y,w,h,lines){
+ let s;
+ if(t==='term')s=`<rect class="s term" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}"/>`;
+ else if(t==='io')s=`<polygon class="s io" points="${x+12},${y} ${x+w},${y} ${x+w-12},${y+h} ${x},${y+h}"/>`;
+ else if(t==='dec')s=`<polygon class="s dec" points="${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}"/>`;
+ else s=`<rect class="s proc" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+ const y0=y+h/2-(lines.length-1)*8+5;
+ return s+lines.map((l,i)=>`<text x="${x+w/2}" y="${y0+i*16}" text-anchor="middle">${l}</text>`).join('');
+}
+function flow(title,nodes){
+ const id='fa'+(++FCN),CX=120,MW=200,R=CX+MW/2,SX=252,SW=120;
+ let y=12,lane=0,g='',prev=null;const pos={};
+ const ar=d=>`<path d="${d}" class="fe" marker-end="url(#${id})"/>`;
+ const lab=(x,yy,t,a='start')=>`<text x="${x}" y="${yy}" class="fl" text-anchor="${a}">${t}</text>`;
+ nodes.forEach(n=>{
+  const lines=wrap(n.x,n.t==='dec'?8.5:12.5),h=NH(n.t,lines.length);
+  const sd=n.side&&n.side.nodes?n.side.nodes.map(m=>{const l=wrap(m.x,7.4);return{...m,l,h:NH(m.t,l.length)}}):null;
+  if(sd&&lane)y=Math.max(y,lane+16-h/2+sd[0].h/2);
+  if(prev){g+=ar(`M${CX} ${prev.b} V${y-1}`);if(prev.t==='dec')g+=lab(CX+6,prev.b+14,prev.down||'是')}
+  g+=shape(n.t,CX-MW/2,y,MW,h,lines);
+  if(n.id)pos[n.id]={y,h};
+  const cy=y+h/2;
+  if(n.side&&n.side.to){const tg=pos[n.side.to],lx=R+18;g+=ar(`M${R} ${cy} H${lx} V${tg.y+tg.h/2} H${R+2}`);g+=lab(R+4,cy-6,n.side.label||'否')}
+  if(sd){let sy=cy-sd[0].h/2;g+=ar(`M${R} ${cy} H${SX-1}`);g+=lab(R+8,cy-6,n.side.label||'否');
+   sd.forEach((m,k)=>{if(k)g+=ar(`M${SX+SW/2} ${lane} V${sy-1}`);g+=shape(m.t,SX,sy,SW,m.h,m.l);lane=sy+m.h;sy+=m.h+20});}
+  prev={b:y+h,t:n.t,down:n.down};y+=h+28;
+ });
+ const H=Math.max(y-14,lane+12);
+ return `<div class="fc"><div class="fct">${title}</div><svg class="fsv" viewBox="0 0 380 ${H}" role="img" aria-label="${title}"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="fh"/></marker></defs>${g}</svg></div>`;
+}
+const LEGEND=(()=>{const it=[['term','起止','開始、結束'],['proc','處理','做一件事'],['dec','判斷','問問題'],['io','輸入／輸出','資料進出']];let s='<svg class="fsv lg" viewBox="0 0 480 130" role="img" aria-label="四種流程圖符號">';it.forEach(([t,n,d],i)=>{const x=10+i*118;s+=shape(t,x,14,100,t==='dec'?58:42,[])+`<text x="${x+50}" y="96" text-anchor="middle" class="fb">${n}</text><text x="${x+50}" y="116" text-anchor="middle" class="fm">${d}</text>`});return s+'</svg>'})();
+const FC_OPEN=flow('主畫面：按鈕開門',[{t:'term',x:'btn喝水 被點選'},{t:'proc',x:'開啟另一畫面 Screen2'},{t:'io',x:'看到喝水記錄畫面'},{t:'io',x:'玩家按「回主畫面」'},{t:'proc',x:'關閉畫面，回到 Screen1'},{t:'term',x:'結束'}]);
+const FC_WINIT=flow('喝水 ① 打開 Screen2',[{t:'term',x:'Screen2 初始化'},{t:'io',x:'從 TinyDB 讀出 cups（沒存過就是 0）'},{t:'proc',x:'杯數 = 讀到的數字'},{t:'io',x:'顯示「今天喝了 N 杯水」'},{t:'term',x:'結束'}]);
+const FC_WATER=flow('喝水 ② 按「喝了一杯」',[{t:'term',x:'btn喝水 被點選'},{t:'proc',x:'杯數 加 1'},{t:'io',x:'存進 TinyDB（標籤 cups）'},{t:'io',x:'顯示「今天喝了 N 杯水」'},{t:'dec',x:'杯數 = 8？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'io',x:'跳出提醒：目標達成！'},{t:'term',x:'結束'}]);
+const FC_NSTART=flow('泡麵 ① 按「開始泡麵」',[{t:'term',x:'btn開始泡麵 被點選'},{t:'proc',x:'sec = 180'},{t:'io',x:'顯示「還剩 180 秒」'},{t:'proc',x:'打開 Clock1'},{t:'term',x:'結束'}]);
+const FC_NOODLE=flow('泡麵 ② Clock1 每 1 秒響一次',[{t:'term',x:'Clock1 計時'},{t:'proc',x:'sec 減 1'},{t:'io',x:'顯示「還剩 sec 秒」'},{t:'dec',x:'sec ≤ 0？',side:{label:'否',nodes:[{t:'term',x:'結束，等下一秒'}]}},{t:'proc',x:'關掉 Clock1'},{t:'io',x:'手機震動 1 秒'},{t:'io',x:'跳出提醒：泡麵好了'},{t:'term',x:'結束'}]);
+const FC_TASK=flow('小任務：按「抽任務」',[{t:'term',x:'btn抽任務 被點選'},{t:'proc',x:'從任務清單隨機選一項'},{t:'io',x:'對話框顯示「今天的小任務：…」'},{t:'term',x:'結束'}]);
+const FC_ADD=flow('待買 ① 按「加入」',[{t:'term',x:'btn加入清單 被點選'},{t:'dec',x:'輸入盒是空的？',down:'否',side:{label:'是',nodes:[{t:'io',x:'提醒：請先輸入'},{t:'term',x:'結束'}]}},{t:'proc',x:'把文字加進購物清單'},{t:'proc',x:'存檔並更新清單顯示器'},{t:'proc',x:'清空輸入盒'},{t:'term',x:'結束'}]);
+const FC_DEL=flow('待買 ② 點清單裡的一項',[{t:'term',x:'lv待買清單 選擇完成'},{t:'proc',x:'刪除第「選中項索引」項'},{t:'proc',x:'存檔並更新清單顯示器'},{t:'term',x:'結束'}]);
+
+/* ---------- 手機畫面示意 ---------- */
+const PH=(title,inner)=>`<div class="phone ph2" aria-label="${title} 畫面示意"><div class="tt">${title}</div><div class="pbody">${inner}</div></div>`;
+const pt=(t,s='')=>`<div class="pt" style="${s}">${t}</div>`,pbn=t=>`<div class="pbn">${t}</div>`,gap='<div style="height:14px"></div>';
+const PH_MAIN=PH('居家小管家',pt('居家小管家','color:inherit;font-size:20px')+'<div>請選擇功能</div>'+gap+['喝水記錄','泡麵計時器','今日小任務','待買清單'].map(pbn).join(''));
+const PH_WATER=PH('喝水記錄',pt('喝水記錄')+'<div style="font-size:17px">今天喝了 3 杯水</div><div class="row2">'+pbn('喝了一杯')+pbn('歸零')+'</div>'+gap+pbn('回主畫面'));
+const PH_NOODLE=PH('泡麵計時器',pt('泡麵計時器')+'<div style="font-size:24px;font-weight:900">還剩 175 秒</div><div class="row2">'+pbn('開始泡麵')+pbn('停止')+'</div>'+gap+pbn('回主畫面'));
+const PH_TASK=PH('今日小任務',pt('今日小任務')+'<div style="font-size:13px">按下按鈕，抽出今天要做的家事</div>'+gap+pbn('抽任務')+gap+pbn('回主畫面'));
+const PH_SHOP=PH('待買清單',pt('待買清單')+'<div class="row2"><div class="tx">輸入要買的東西</div>'+pbn('加入')+'</div><div class="lv">牛奶<br>雞蛋<br>衛生紙</div>'+pbn('清空')+pbn('回主畫面'));
+
+/* ---------- 章節 ---------- */
+const SEC={O:'開始',A:'想｜規劃五個畫面',B:'開｜主畫面開門',C:'喝｜喝水記錄',D:'泡｜泡麵計時器',E:'抽｜今日小任務',F:'買｜待買清單',Z:'結業'};
+const GRP={A0:'A0 流程圖符號',A1:'A1 題目與規劃',A2:'A2 三個新觀念',A3:'A3 流程圖',B1:'B1 主畫面設計',B2:'B2 按鈕開啟畫面',C1:'C1 Screen2 設計',C2:'C2 Screen2 程式',C3:'C3 測試',D1:'D1 Screen3 設計',D2:'D2 Screen3 程式',D3:'D3 測試',E1:'E1 Screen4 設計',E2:'E2 Screen4 程式',E3:'E3 測試',F1:'F1 Screen5 設計',F2:'F2 Screen5 程式',F3:'F3 測試'};
+
+/* ---------- 頁面內容 ---------- */
+/* 有動態示範（sim.html）的頁面：要跟 sim.js 的 PAGEINFO 一致 */
+const SIMP=new Set(['B1-1','B1-2','B1-3','B1-4','B2-1','B2-2','C1-1','C1-2','C1-3','C2-1','C2-2','C2-3','C2-4','C2-5','C2-6','D1-1','D1-2','D1-3','D2-1','D2-2','D2-3','D2-4','E1-1','E2-1','E2-2','F1-1','F1-2','F2-1','F2-2','F2-3','F2-4','F2-5','F2-6']);
+const PAGES=[
+{id:'總覽',g:'O',s:'O',type:'overview'},
+
+/* A 想 */
+{id:'A0-1',g:'A0',s:'A',title:'流程圖的四種符號',why:'比賽前先在紙上畫流程，寫程式時照著做就不會亂。流程圖有標準符號，看形狀就知道這一步在做什麼。',
+ extra:LEGEND+`<table class="tbl"><thead><tr><th>符號</th><th>意思</th><th>居家小管家的例子</th></tr></thead><tbody>
+ <tr><td>膠囊　起止</td><td>流程的開始和結束</td><td>btn喝水 被點選、結束</td></tr>
+ <tr><td>長方形　處理</td><td>做一件事：計算、設定</td><td>杯數 加 1、sec = 180</td></tr>
+ <tr><td>菱形　判斷</td><td>問一個是非題，一定有「是」「否」兩個出口</td><td>杯數 = 8？</td></tr>
+ <tr><td>平行四邊形　輸入／輸出</td><td>資料進來或出去：讀檔、存檔、畫面顯示</td><td>存進 TinyDB、跳出提醒</td></tr></tbody></table>`,
+ steps:['先認形狀：膠囊、長方形、菱形、平行四邊形。','順著箭頭讀；遇到菱形，依答案選「是」或「否」那條線。'],
+ memo:'口訣：<b>膠囊頭尾、方盒做事、菱形發問、斜框進出</b>。',
+ vid:'簡報說：比賽時用紙筆簡單畫就可以了，塗塗改改沒關係，重點是流程。'},
+{id:'A1-1',g:'A1',s:'A',title:'題目：居家小管家（五個畫面）',why:'這一題是「題組」：一個 App 裡有主畫面和四個小功能，每個功能做在自己的 Screen。',
+ extra:`<div class="phones">${PH_MAIN}${PH_WATER}${PH_NOODLE}${PH_TASK}${PH_SHOP}</div>`,
+ steps:['<b>Screen1 主畫面</b>：四個按鈕，按了就開啟對應的畫面。','<b>Screen2 喝水記錄</b>：按「喝了一杯」杯數加 1，關掉 App 再開還記得；喝滿 8 杯跳出提醒；可以歸零。','<b>Screen3 泡麵計時器</b>：從 180 秒倒數，時間到手機震動並提醒；可以停止。','<b>Screen4 今日小任務</b>：按一下，從五個家事裡隨機抽一個。','<b>Screen5 待買清單</b>：輸入東西加進清單，點一下就刪除，也能全部清空；關掉 App 清單還在。','每個功能畫面都有「回主畫面」。'],
+ memo:'五個畫面＝<b>一個主畫面＋四個功能</b>。功能的順序就是口訣：<b>喝、泡、抽、買</b>。'},
+{id:'A1-2',g:'A1',s:'A',title:'元件命名：看名字就知道是什麼',why:'畫面一多，元件名字也多。前面加上種類的縮寫，在積木裡一眼就找得到。',
+ extra:`<table class="tbl"><thead><tr><th>開頭</th><th>元件</th><th>例子</th></tr></thead><tbody>
+ <tr><td>lbl</td><td>標籤 Label</td><td>lblTitle、lbl喝水杯數、lbl剩餘時間</td></tr>
+ <tr><td>btn</td><td>按鈕 Button</td><td>btn喝水、btn主畫面、btn抽任務</td></tr>
+ <tr><td>ha</td><td>水平配置 HorizontalArrangement</td><td>haWater、haNoodle、haShop</td></tr>
+ <tr><td>txt</td><td>文字輸入盒 TextBox</td><td>txt輸入項目</td></tr>
+ <tr><td>lv</td><td>清單顯示器 ListView</td><td>lv待買清單</td></tr>
+ <tr><td>gap</td><td>當空白用的標籤</td><td>gap0、gap1（文字清空、高 30 像素）</td></tr></tbody></table>`,
+ steps:['英文縮寫＋中文用途，例如 <kbd>btn喝水</kbd>。','不同畫面可以有同名元件（每個畫面都有 btn主畫面），因為畫面之間互不相干。','非可視元件（Notifier1、TinyDB1、Clock1、Sound1）用預設名字就好。'],
+ memo:'<b>縮寫看種類、中文看用途</b>：btn喝水＝喝水的按鈕。'},
+{id:'A1-3',g:'A1',s:'A',title:'每個畫面要記住哪些東西',why:'會改變、要被記住的東西就需要一個變數。有些還要存進手機，下次打開才不會不見。',
+ extra:`<table class="tbl"><thead><tr><th>畫面</th><th>變數</th><th>一開始</th><th>存進 TinyDB？</th></tr></thead><tbody>
+ <tr><td>Screen2</td><td>杯數</td><td>0</td><td>要，標籤 <kbd>cups</kbd></td></tr>
+ <tr><td>Screen3</td><td>sec</td><td>180</td><td>不用（只是倒數）</td></tr>
+ <tr><td>Screen4</td><td>任務清單</td><td>五個家事</td><td>不用（固定不變）</td></tr>
+ <tr><td>Screen5</td><td>購物清單</td><td>空清單</td><td>要，標籤 <kbd>shop</kbd></td></tr></tbody></table>`,
+ steps:['把這張表抄在紙上。','全域變數只在自己的畫面有效：Screen2 的杯數，Screen3 看不到。'],
+ memo:'<b>關掉還要記得的，才存 TinyDB</b>：杯數和購物清單要存，倒數和任務清單不用。'},
+{id:'A2-1',g:'A2',s:'A',title:'新觀念一：多個畫面',why:'打地鼠只有一個畫面。這題有五個，要學會「開門」和「關門」。',
+ extra:`<div class="fcs">${FC_OPEN}</div>`,
+ steps:['上方 <kbd>新增螢幕</kbd> 可以加 Screen2、Screen3…，每個畫面有自己的設計師和程式設計。','主畫面用 <kbd>開啟另一畫面 畫面名稱 "Screen2"</kbd> 打開。','功能畫面用 <kbd>關閉畫面</kbd> 回到主畫面。'],
+ memo:'<b>開門用名字、關門不用名字</b>。畫面名稱是文字，大小寫要完全一樣。',
+ pit:'在功能畫面用「開啟另一畫面 Screen1」回主畫面，會越開越多層，按返回鍵要按好幾次。要用「關閉畫面」。'},
+{id:'A2-2',g:'A2',s:'A',title:'新觀念二：TinyDB 是手機裡的小抽屜',why:'變數在 App 關掉後就會不見。想要下次打開還記得，就要存進微型資料庫 TinyDB。',
+ extra:`<table class="tbl"><thead><tr><th>抽屜名字（標籤）</th><th>裡面放的東西（值）</th></tr></thead><tbody><tr><td>cups</td><td>3</td></tr><tr><td>shop</td><td>[牛奶, 雞蛋, 衛生紙]</td></tr></tbody></table>`,
+ steps:['存：<kbd>呼叫 TinyDB1.儲存數值</kbd>，給「標籤」和「儲存值」。','讀：<kbd>呼叫 TinyDB1.取得數值</kbd>，給「標籤」和「無標籤時之回傳值」（第一次還沒存過時用的）。','通常在 <kbd>Screen.初始化</kbd> 讀，在資料改變後存。'],
+ memo:'<b>改了就存、打開就讀</b>。存和讀的標籤要一模一樣。',
+ pit:'存的時候打 "cups"、讀的時候打 "Cups"，就會一直讀到 0。'},
+{id:'A2-3',g:'A2',s:'A',title:'新觀念三：清單一格放很多東西',why:'任務有五個、購物項目不知道有幾個，用一個「清單」變數全部裝起來。',
+ extra:`<table class="tbl"><thead><tr><th>做什麼</th><th>用哪塊積木</th></tr></thead><tbody>
+ <tr><td>一開始就有東西</td><td>建立清單（點齒輪加格子）</td></tr>
+ <tr><td>一開始是空的</td><td>建立空清單</td></tr>
+ <tr><td>隨機抽一個</td><td>隨機選取清單項目</td></tr>
+ <tr><td>加一個到最後面</td><td>增加清單項目</td></tr>
+ <tr><td>刪掉第幾個</td><td>刪除清單項目</td></tr>
+ <tr><td>顯示在畫面上</td><td>設 清單顯示器.元素 為 清單</td></tr></tbody></table>`,
+ steps:['清單的位置從 <b>1</b> 開始數，不是 0。','清單顯示器（ListView）點了第幾項，「選中項索引」就是幾。'],
+ memo:'清單四招：<b>建、抽、加、刪</b>，再用清單顯示器<b>顯示</b>。'},
+{id:'A3-1',g:'A3',s:'A',title:'流程圖：喝水記錄',why:'喝水記錄有兩個時間點：打開畫面時讀檔，按按鈕時加一、存檔、檢查 8 杯。',
+ extra:`<div class="fcs">${FC_WINIT}${FC_WATER}</div>`,
+ steps:['① 打開畫面：先讀 TinyDB，再顯示。','② 按一下：加一 → 存 → 顯示 → 問「滿 8 杯了嗎？」'],
+ memo:'喝水口訣：<b>加一、存檔、顯示、問 8 杯</b>。'},
+{id:'A3-2',g:'A3',s:'A',title:'流程圖：泡麵計時器',why:'按開始只做準備，真正倒數的是 Clock1：它每秒響一次，每次都從頭跑一遍。',
+ extra:`<div class="fcs">${FC_NSTART}${FC_NOODLE}</div>`,
+ steps:['① 開始：sec 設回 180、顯示、打開計時器。','② 每秒：減一、顯示、問「到 0 了嗎？」，到了就關計時器、震動、提醒。'],
+ memo:'泡麵口訣：<b>開始開計時；每秒減一、顯示、到零就停</b>。'},
+{id:'A3-3',g:'A3',s:'A',title:'流程圖：小任務與待買清單',why:'小任務只有一步：隨機抽。待買清單要多一個檢查：沒打字不能加。',
+ extra:`<div class="fcs">${FC_TASK}${FC_ADD}${FC_DEL}</div>`,
+ steps:['抽任務：從清單隨機選一個，用對話框顯示。','加入：先問「是空的嗎？」，是就提醒，否就加入、存檔、清空輸入盒。','刪除：點了第幾項就刪第幾項，再存檔。'],
+ memo:'待買口訣：<b>空就提醒，不空就加、存、清</b>。'},
+{id:'A-複習',g:'R',s:'A',type:'quiz',title:'A 小複習：先想清楚',qa:[
+ ['居家小管家有幾個畫面？各做什麼？','五個：主畫面、喝水記錄、泡麵計時器、今日小任務、待買清單。'],
+ ['功能畫面要回主畫面，用哪一塊積木？','關閉畫面（不要用開啟另一畫面 Screen1）。'],
+ ['哪兩個資料要存進 TinyDB？標籤是什麼？','杯數（cups）和購物清單（shop）。'],
+ ['TinyDB 的「無標籤時之回傳值」什麼時候會用到？','第一次打開、還沒存過的時候。'],
+ ['btn、lbl、ha、txt、lv 各是什麼元件？','按鈕、標籤、水平配置、文字輸入盒、清單顯示器。']]},
+
+/* B 開 */
+{id:'B1-1',g:'B1',s:'B',title:'新專案與 Screen1',why:'建立專案，設定標題和置中。Screen1 就是主畫面。',
+ steps:['到 <b>ai2.appinventor.mit.edu</b> 登入，右上角語言選 <kbd>中文 (繁體)</kbd>。','<kbd>專案</kbd> → <kbd>新增專案</kbd>，名稱 <kbd>HomeHelper</kbd>。','點 <kbd>Screen1</kbd>：<kbd>標題 Title</kbd> 改「居家小管家」，<kbd>水平對齊</kbd> 選 <kbd>居中 Center</kbd>。'],
+ memo:'專案名稱只能用<b>英文、數字、底線</b>；畫面上的文字才可以用中文。'},
+{id:'B1-2',g:'B1',s:'B',title:'標題與說明標籤',why:'主畫面上方一個大標題、一行說明，再用一個空白標籤隔開按鈕。',
+ steps:['拖 <kbd>標籤</kbd>，改名 <kbd>lblApp</kbd>，文字「居家小管家」、字體 24、勾粗體。','再拖標籤 <kbd>lblSub</kbd>，文字「請選擇功能」。','再拖標籤 <kbd>gap0</kbd>：文字清空、<kbd>高度</kbd> 30 像素，當空白。'],
+ memo:'<b>gap 標籤＝空白間隔</b>。App Inventor 沒有「空一行」，就用沒有字的標籤撐開。'},
+{id:'B1-3',g:'B1',s:'B',title:'四個功能按鈕',why:'每個功能一個按鈕，按了就打開那個畫面。',
+ steps:['拖 4 個 <kbd>按鈕</kbd>，依序改名 <kbd>btn喝水</kbd>、<kbd>btn泡麵</kbd>、<kbd>btn小任務</kbd>、<kbd>btn待買清單</kbd>。','文字：喝水記錄、泡麵計時器、今日小任務、待買清單。','按住 Ctrl（Mac 用 Cmd）四個一起選，<kbd>寬度</kbd> 設 200 像素。'],
+ memo:'按鈕順序＝畫面順序：喝水→Screen2、泡麵→Screen3、小任務→Screen4、待買→Screen5。'},
+{id:'B1-4',g:'B1',s:'B',title:'新增 Screen2～Screen5',why:'先把四個畫面都建好，等一下主畫面的按鈕才有地方可以開。',
+ steps:['上方按 <kbd>新增螢幕</kbd>，名稱用預設的 <kbd>Screen2</kbd>，按確定。','再新增 Screen3、Screen4、Screen5。','上方的畫面下拉選單可以切換現在要編輯哪一個畫面。'],
+ memo:'<b>名稱用預設就好</b>：Screen2～5。改了名字，程式裡的畫面名稱也要跟著改。',
+ pit:'在 Screen2 的設計師放元件，結果發現放到 Screen1 去了：動手前先看上方下拉選單是哪個畫面。'},
+{id:'B2-1',g:'B2',s:'B',title:'按鈕開啟另一畫面',why:'主畫面的程式只有一件事：按哪個按鈕，就開哪個畫面。',
+ steps:['確認上方是 <kbd>Screen1</kbd>，切到 <kbd>程式設計</kbd>。','點 <kbd>btn喝水</kbd> → 拖 <kbd>當 btn喝水.被點選</kbd>。','<kbd>控制</kbd> → 拖 <kbd>開啟另一畫面 畫面名稱</kbd> 放進去。','<kbd>文本</kbd> → 拖 “ ”，打 <kbd>Screen2</kbd>，接在畫面名稱後面。'],
+ blocks:openBlk('btn喝水','Screen2',H),
+ memo:'畫面名稱是<b>文字</b>，要用紅色的文字積木包起來，大小寫一模一樣。'},
+{id:'B2-2',g:'B2',s:'B',title:'複製成四個按鈕',why:'四個按鈕的程式一樣，只差按鈕和畫面名稱。',
+ steps:['對整個事件按右鍵 <kbd>複製程式方塊</kbd>，複製 3 次。','每份改兩處：按鈕名稱、畫面名稱。','用 AI 伴侶測試：四個按鈕都能打開空白的畫面。'],
+ blocks:S1_ALL(H),
+ memo:'<b>一份改兩處：按鈕、畫面</b>。出現紅色 ✖ 表示有兩個事件用同一個按鈕。'},
+{id:'B-複習',g:'R',s:'B',type:'quiz',title:'B 小複習：主畫面',qa:[
+ ['新增畫面的按鈕在哪裡？','設計師上方的「新增螢幕」。'],
+ ['開啟另一畫面的「畫面名稱」要接什麼積木？','文本積木，例如 “Screen2”。'],
+ ['gap0 這種標籤是用來做什麼？','文字清空、設定高度，當成空白間隔。'],
+ ['btn待買清單 要開哪一個畫面？','Screen5。']]},
+
+/* C 喝 */
+{id:'C1-1',g:'C1',s:'C',title:'Screen2 的標題與杯數',why:'喝水記錄畫面：一個標題、一個顯示杯數的標籤。',
+ extra:PH_WATER,
+ steps:['上方下拉切到 <kbd>Screen2</kbd>。<kbd>標題</kbd>「喝水記錄」、<kbd>水平對齊</kbd> 居中。','拖標籤 <kbd>lblTitle</kbd>：文字「喝水記錄」、字體 20、粗體、藍色。','拖標籤 <kbd>lbl喝水杯數</kbd>：文字「今天喝了 0 杯水」、字體 18。'],
+ memo:'<b>lbl喝水杯數</b> 會被程式改，名字一定要改好；lblTitle 不會變。'},
+{id:'C1-2',g:'C1',s:'C',title:'兩個按鈕與回主畫面',why:'「喝了一杯」和「歸零」並排，所以要放在水平配置裡。',
+ steps:['拖 <kbd>水平配置</kbd>，改名 <kbd>haWater</kbd>，寬度填滿。','放兩個按鈕進去：<kbd>btn喝水</kbd>（喝了一杯）、<kbd>btn歸零</kbd>（歸零），寬度都填滿。','拖標籤 <kbd>gap1</kbd>（空白、高 30），再拖按鈕 <kbd>btn主畫面</kbd>（回主畫面）。'],
+ memo:'<b>並排就用水平配置</b>，裡面的按鈕寬度填滿會自動平分。'},
+{id:'C1-3',g:'C1',s:'C',title:'對話框與微型資料庫',why:'對話框用來跳提醒；微型資料庫把杯數存在手機裡。',
+ steps:['<kbd>使用者介面</kbd> → 拖 <kbd>對話框 Notifier</kbd>（Notifier1）。','<kbd>資料儲存</kbd> → 拖 <kbd>微型資料庫 TinyDB</kbd>（TinyDB1）。','它們會出現在手機下方的「非可視元件」。'],
+ memo:'看不見但有功能的元件＝<b>非可視元件</b>：對話框、資料庫、計時器、音效。'},
+{id:'C2-1',g:'C2',s:'C',title:'杯數變數與回主畫面',why:'先建好會用到的格子，再把最簡單的「回主畫面」做掉。',
+ steps:['切到 <kbd>程式設計</kbd>（上方要是 Screen2）。','<kbd>初始化全域變數 杯數 為 0</kbd>。','<kbd>當 btn主畫面.被點選</kbd> → <kbd>關閉畫面</kbd>。'],
+ blocks:W_decl(H)+homeB(H),
+ memo:'每個功能畫面都有這一段：<b>btn主畫面 → 關閉畫面</b>。'},
+{id:'C2-2',g:'C2',s:'C',title:'程序 showCups：顯示杯數',why:'打開、喝水、歸零都要更新畫面。把「顯示杯數」做成程序，寫一次、到處呼叫。',
+ steps:['<kbd>程序</kbd> → 拖 <kbd>定義程序</kbd>，名稱改 <kbd>showCups</kbd>。','放 <kbd>設 lbl喝水杯數.文字 為</kbd>。','接 <kbd>合併文字</kbd>：點藍色齒輪加到三格，放 “今天喝了 ”、<kbd>取得 全域 杯數</kbd>、“ 杯水”。'],
+ blocks:W_show(H),
+ memo:'<b>重複用的就做成程序</b>。合併文字的空格要打在引號裡，不然字會黏在一起。',
+ vid:'簡報說：重覆使用的程式碼，建議作成自訂程序（函式）。'},
+{id:'C2-3',g:'C2',s:'C',title:'打開時讀出杯數',why:'Screen2 一打開，就從 TinyDB 把上次的杯數讀回來。',
+ steps:['點 <kbd>Screen2</kbd> → 拖 <kbd>當 Screen2.初始化</kbd>。','<kbd>設置 全域 杯數 為</kbd> 接 <kbd>呼叫 TinyDB1.取得數值</kbd>。','標籤 “cups”、無標籤時之回傳值 <kbd>0</kbd>。','最後 <kbd>呼叫 showCups</kbd>。'],
+ blocks:W_init(H),
+ memo:'<b>打開就讀</b>：讀到的數字放回變數，再顯示。'},
+{id:'C2-4',g:'C2',s:'C',title:'喝一杯：加一、存檔、顯示',why:'按一次「喝了一杯」，杯數加 1，馬上存進手機，再更新畫面。',
+ steps:['<kbd>當 btn喝水.被點選</kbd>。','<kbd>設置 全域 杯數 為</kbd>（取得 全域 杯數 + 1）。','<kbd>呼叫 TinyDB1.儲存數值</kbd>：標籤 “cups”、儲存值 <kbd>取得 全域 杯數</kbd>。','<kbd>呼叫 showCups</kbd>。'],
+ blocks:W_drink(H),
+ memo:'<b>加一、存檔、顯示</b>。存檔的標籤要跟 C2-3 讀的一樣：cups。'},
+{id:'C2-5',g:'C2',s:'C',title:'喝滿 8 杯跳提醒',why:'題目要求達到目標時提醒。剛好等於 8 的那一次跳出來。',
+ steps:['在 btn喝水 的最後接 <kbd>如果</kbd>：<kbd>取得 全域 杯數 = 8</kbd>。','則：<kbd>呼叫 Notifier1.顯示警告訊息</kbd>，通知 “今天的喝水目標達成！”。'],
+ blocks:W_drink('',H),
+ memo:'用 <b>= 8</b>：只在第 8 杯提醒一次，第 9 杯就不會再跳。'},
+{id:'C2-6',g:'C2',s:'C',title:'歸零',why:'隔天要重新算，按歸零把杯數變 0，也要存檔。',
+ steps:['<kbd>當 btn歸零.被點選</kbd>：<kbd>設置 全域 杯數 為 0</kbd>。','複製 C2-4 的 <kbd>呼叫 TinyDB1.儲存數值</kbd> 接上。','<kbd>呼叫 showCups</kbd>。'],
+ blocks:W_zero(H),
+ memo:'歸零也是<b>改、存、顯示</b>，跟喝一杯同一個套路。',pit:'歸零忘了存檔：畫面變 0，但關掉再開又變回原來的杯數。'},
+{id:'C3-1',g:'C3',s:'C',title:'測試喝水記錄',why:'TinyDB 有沒有成功，要關掉 App 再打開才知道。',
+ steps:['<kbd>連線</kbd> → <kbd>AI 伴侶</kbd>，手機掃 QR code。','照下面清單一項一項測。'],
+ extra:`<ul class="check"><li>主畫面按「喝水記錄」能打開 Screen2（B2）</li><li>按「喝了一杯」數字加 1（C2-4）</li><li>按到第 8 杯跳出提醒（C2-5）</li><li>回主畫面再進來，杯數還在（C2-3 讀檔）</li><li>按歸零變 0，回主畫面再進來還是 0（C2-6）</li></ul>`,
+ memo:'AI 伴侶測多畫面有時會卡住：切換畫面不正常時，先在網頁上方切到那個畫面再測，或打包成 APK 安裝。'},
+{id:'C-複習',g:'R',s:'C',type:'quiz',title:'C 小複習：喝水記錄',qa:[
+ ['為什麼要把顯示杯數做成程序 showCups？','打開、喝水、歸零三個地方都要用，寫一次就好。'],
+ ['讀 TinyDB 寫在哪個事件？','Screen2.初始化。'],
+ ['按喝了一杯的四步驟？','杯數加一、存進 TinyDB、呼叫 showCups、如果等於 8 就提醒。'],
+ ['合併文字要合併哪三格？','“今天喝了 ”、取得 全域 杯數、“ 杯水”。']]},
+
+/* D 泡 */
+{id:'D1-1',g:'D1',s:'D',title:'Screen3 的標題與剩餘時間',why:'泡麵計時器畫面：標題加一個大大的倒數數字。',
+ extra:PH_NOODLE,
+ steps:['切到 <kbd>Screen3</kbd>：標題「泡麵計時器」、水平對齊居中。','拖標籤 <kbd>lblTitle</kbd>（同 Screen2 的做法）。','拖標籤 <kbd>lbl剩餘時間</kbd>：文字「還剩 180 秒」、字體 28、粗體。'],
+ memo:'180 秒＝<b>3 分鐘</b>，泡麵的時間。'},
+{id:'D1-2',g:'D1',s:'D',title:'開始、停止與回主畫面',why:'兩個按鈕並排，跟喝水畫面一樣用水平配置。',
+ steps:['拖 <kbd>水平配置</kbd> 改名 <kbd>haNoodle</kbd>，寬度填滿。','放 <kbd>btn開始泡麵</kbd>（開始泡麵）、<kbd>btn停止</kbd>（停止），寬度都填滿。','下面放 <kbd>gap1</kbd> 和 <kbd>btn主畫面</kbd>。'],
+ memo:'版面跟 Screen2 <b>幾乎一樣</b>，只換名字和文字。'},
+{id:'D1-3',g:'D1',s:'D',title:'計時器、音效、對話框',why:'計時器負責每秒倒數，音效負責震動，對話框負責提醒。',
+ steps:['拖 <kbd>對話框</kbd>（Notifier1）。','<kbd>感測器</kbd> → 拖 <kbd>計時器</kbd>（Clock1）：<kbd>計時間隔</kbd> 1000，<kbd>啟用計時</kbd> <b>取消勾選</b>。','<kbd>多媒體</kbd> → 拖 <kbd>音效</kbd>（Sound1）。'],
+ memo:'<b>計時器先關著</b>，按開始才打開。忘了取消勾選，一進畫面就自己倒數。'},
+{id:'D2-1',g:'D2',s:'D',title:'sec 變數與開始泡麵',why:'按開始：秒數設回 180、顯示出來、打開計時器。',
+ steps:['<kbd>初始化全域變數 sec 為 180</kbd>。','<kbd>當 btn開始泡麵.被點選</kbd>：<kbd>設置 全域 sec 為 180</kbd>。','<kbd>設 lbl剩餘時間.文字 為</kbd> 合併文字（“還剩 ”、sec、“ 秒”）。','<kbd>設 Clock1.啟用計時 為 真</kbd>。'],
+ blocks:N_decl(H)+N_start(H),
+ memo:'開始三件事：<b>設 180、顯示、開計時</b>。'},
+{id:'D2-2',g:'D2',s:'D',title:'每秒減一並顯示',why:'Clock1 每 1 秒響一次，每次 sec 減 1，再顯示出來。',
+ steps:['點 <kbd>Clock1</kbd> → 拖 <kbd>當 Clock1.計時</kbd>。','<kbd>設置 全域 sec 為</kbd>（取得 全域 sec − 1）。','複製 D2-1 的「設 lbl剩餘時間.文字 為 合併文字…」接上。'],
+ blocks:N_tick(H),
+ memo:'<b>改變數 → 更新標籤</b>，跟喝水加一是同一個套路，只是變成減一。'},
+{id:'D2-3',g:'D2',s:'D',title:'時間到：停、震動、提醒',why:'sec 到 0 就停下來，手機震一下，再跳出提醒。',
+ steps:['接 <kbd>如果</kbd>：<kbd>取得 全域 sec ≤ 0</kbd>（= 積木點下拉改 ≤）。','則：<kbd>設 Clock1.啟用計時 為 假</kbd>。','<kbd>呼叫 Sound1.震動</kbd>，毫秒數 1000。','<kbd>呼叫 Notifier1.顯示警告訊息</kbd>：“泡麵好了，開動！”。'],
+ blocks:N_tick('',H),
+ memo:'時間到三件事：<b>關計時、震動、提醒</b>。用 ≤ 比較保險。'},
+{id:'D2-4',g:'D2',s:'D',title:'停止與回主畫面',why:'停止要把一切恢復原狀；離開畫面前也先把計時器關掉。',
+ steps:['<kbd>當 btn停止.被點選</kbd>：<kbd>設 Clock1.啟用計時 為 假</kbd>、<kbd>設置 全域 sec 為 180</kbd>、標籤設為 “還剩 180 秒”。','<kbd>當 btn主畫面.被點選</kbd>：先 <kbd>設 Clock1.啟用計時 為 假</kbd>，再 <kbd>關閉畫面</kbd>。'],
+ blocks:N_stop(H)+N_home(H),
+ memo:'停止＝<b>關計時、設 180、顯示 180</b>，剛好把開始的事反過來。'},
+{id:'D3-1',g:'D3',s:'D',title:'測試泡麵計時器',why:'測試時不用真的等 180 秒：先把 180 暫時改成 5。',
+ steps:['測試前把變數和開始按鈕裡的 180 暫時改成 <b>5</b>，測完再改回來。','照清單逐項測。'],
+ extra:`<ul class="check"><li>一進畫面不會自己倒數（D1-3 取消勾選）</li><li>按開始每秒減 1（D2-1、D2-2）</li><li>到 0 會停、震動、跳提醒，不會變成負數（D2-3）</li><li>按停止回到 180 秒（D2-4）</li><li>倒數中按回主畫面，不會在背景跳提醒（D2-4）</li></ul>`,
+ memo:'<b>改小數字來測試</b>是比賽時省時間的好方法，交卷前記得改回來。'},
+{id:'D-複習',g:'R',s:'D',type:'quiz',title:'D 小複習：泡麵計時器',qa:[
+ ['Clock1 的「啟用計時」為什麼一開始要取消勾選？','要等按開始泡麵才倒數。'],
+ ['Clock1.計時 每秒做哪三件事？','sec 減 1、顯示剩餘時間、檢查到 0 了沒。'],
+ ['時間到要做哪三件事？','關計時器、震動、跳出提醒。'],
+ ['手機震動用哪個元件？','音效 Sound 的「震動」方法。']]},
+
+/* E 抽 */
+{id:'E1-1',g:'E1',s:'E',title:'Screen4 的畫面',why:'今日小任務很簡單：說明文字、一個抽任務按鈕、回主畫面，再加一個對話框。',
+ extra:PH_TASK,
+ steps:['切到 <kbd>Screen4</kbd>：標題「今日小任務」、居中。','<kbd>lblTitle</kbd>、<kbd>lblHint</kbd>（按下按鈕，抽出今天要做的家事）。','<kbd>gap0</kbd>、<kbd>btn抽任務</kbd>（抽任務，寬 200 像素）、<kbd>gap1</kbd>、<kbd>btn主畫面</kbd>。','拖 <kbd>對話框</kbd>（Notifier1）。'],
+ memo:'抽到的任務<b>不放在標籤</b>，直接用對話框跳出來。'},
+{id:'E2-1',g:'E2',s:'E',title:'任務清單變數',why:'五個家事放進同一個清單變數，等一下才能隨機抽。',
+ steps:['<kbd>初始化全域變數 任務清單 為</kbd>。','<kbd>清單</kbd> → 拖 <kbd>建立清單</kbd>，點藍色齒輪把格子加到 5 格。','每格接一個文字：倒垃圾、澆花、摺衣服、擦桌子、整理書桌。','再做 <kbd>當 btn主畫面.被點選</kbd> → <kbd>關閉畫面</kbd>。'],
+ blocks:K_decl(H)+homeB(H),
+ memo:'<b>齒輪加格子</b>：把左邊的「item」拖進右邊的清單裡，就多一格。'},
+{id:'E2-2',g:'E2',s:'E',title:'抽任務：隨機選一個',why:'按一下就從清單隨機選一項，跟前面的字合併後用對話框顯示。',
+ steps:['<kbd>當 btn抽任務.被點選</kbd>。','<kbd>呼叫 Notifier1.顯示警告訊息</kbd>。','通知接 <kbd>合併文字</kbd>：“今天的小任務：”、<kbd>隨機選取清單項目 清單 取得 全域 任務清單</kbd>。'],
+ blocks:K_draw(H),
+ memo:'<b>抽一個、合併、跳出來</b>。整個畫面只有兩段程式。'},
+{id:'E3-1',g:'E3',s:'E',title:'測試今日小任務',why:'隨機的東西要多按幾次才看得出來。',
+ steps:['連到手機，按「抽任務」10 次。'],
+ extra:`<ul class="check"><li>每次都會跳出「今天的小任務：…」（E2-2）</li><li>五個家事都抽得到（E2-1 每格都有字）</li><li>回主畫面正常（E2-1）</li></ul>`,
+ memo:'抽不到某個家事？檢查建立清單是不是有空的格子或打錯字。'},
+{id:'E-複習',g:'R',s:'E',type:'quiz',title:'E 小複習：今日小任務',qa:[
+ ['「建立清單」要怎麼變成 5 格？','點藍色齒輪，把 item 拖進去。'],
+ ['隨機抽一個用哪塊積木？','隨機選取清單項目。'],
+ ['抽到的任務顯示在哪裡？','對話框（Notifier1.顯示警告訊息）。']]},
+
+/* F 買 */
+{id:'F1-1',g:'F1',s:'F',title:'Screen5：輸入框與加入按鈕',why:'上面一排：左邊打字、右邊按加入。',
+ extra:PH_SHOP,
+ steps:['切到 <kbd>Screen5</kbd>：標題「待買清單」，拖 <kbd>lblTitle</kbd>。','拖 <kbd>水平配置</kbd> 改名 <kbd>haShop</kbd>，寬度填滿。','放 <kbd>文字輸入盒</kbd>：改名 <kbd>txt輸入項目</kbd>，<kbd>提示 Hint</kbd>「輸入要買的東西」，寬度填滿。','右邊放按鈕 <kbd>btn加入清單</kbd>，文字「加入」。'],
+ memo:'<b>提示 Hint</b> 是灰色小字，打字後就消失，不用自己清。'},
+{id:'F1-2',g:'F1',s:'F',title:'清單顯示器與其他元件',why:'清單顯示器會把清單一行一行列出來，點一下就知道點了第幾項。',
+ steps:['拖 <kbd>清單顯示器 ListView</kbd>，改名 <kbd>lv待買清單</kbd>，高度 300 像素、寬度填滿。','拖按鈕 <kbd>btn清空</kbd>（清空）、<kbd>gap1</kbd>、<kbd>btn主畫面</kbd>。','拖 <kbd>對話框</kbd>（Notifier1）和 <kbd>微型資料庫</kbd>（TinyDB1）。'],
+ memo:'清單顯示器預設是<b>黑底白字</b>，可以在屬性改顏色。'},
+{id:'F2-1',g:'F2',s:'F',title:'購物清單變數與讀檔',why:'清單一開始是空的；打開畫面時從 TinyDB 讀回上次的清單，再顯示出來。',
+ steps:['<kbd>初始化全域變數 購物清單 為 建立空清單</kbd>。','<kbd>當 btn主畫面.被點選</kbd> → <kbd>關閉畫面</kbd>。','<kbd>當 Screen5.初始化</kbd>：<kbd>設置 全域 購物清單 為 呼叫 TinyDB1.取得數值</kbd>，標籤 “shop”、無標籤時之回傳值 <kbd>建立空清單</kbd>。','<kbd>設 lv待買清單.元素 為 取得 全域 購物清單</kbd>。'],
+ blocks:S_decl(H)+homeB(H)+S_init(H),
+ memo:'清單沒存過時，回傳值要給<b>空清單</b>，不能給 0 或空白文字。'},
+{id:'F2-2',g:'F2',s:'F',title:'程序：儲存待買項目',why:'加入、刪除、清空之後都要「存檔＋更新畫面」，做成程序。',
+ steps:['<kbd>定義程序</kbd>，名稱「儲存待買項目」。','<kbd>呼叫 TinyDB1.儲存數值</kbd>：標籤 “shop”、儲存值 <kbd>取得 全域 購物清單</kbd>。','<kbd>設 lv待買清單.元素 為 取得 全域 購物清單</kbd>。'],
+ blocks:S_save(H),
+ memo:'<b>存檔＋顯示＝一個程序</b>，跟喝水的 showCups 是一樣的想法。'},
+{id:'F2-3',g:'F2',s:'F',title:'加入清單（一）：沒輸入就提醒',why:'先檢查：輸入盒是空的就不能加，跳提醒。',
+ steps:['<kbd>當 btn加入清單.被點選</kbd>。','放 <kbd>如果 否則</kbd>（點如果的藍色齒輪，把「否則」拖進去）。','條件：<kbd>文本</kbd> → <kbd>是否為空</kbd>，接 <kbd>txt輸入項目.文字</kbd>。','則：<kbd>呼叫 Notifier1.顯示警告訊息</kbd>：“請先輸入要買的東西”。'],
+ blocks:S_add(H),
+ memo:'<b>先檢查再做事</b>：比賽常常考「輸入錯誤要提醒」。'},
+{id:'F2-4',g:'F2',s:'F',title:'加入清單（二）：加入並清空',why:'有打字才加入清單、存檔，最後把輸入盒清空，方便打下一個。',
+ steps:['否則：<kbd>清單</kbd> → <kbd>增加清單項目</kbd>，清單 <kbd>取得 全域 購物清單</kbd>、項目 <kbd>txt輸入項目.文字</kbd>。','<kbd>呼叫 儲存待買項目</kbd>。','<kbd>設 txt輸入項目.文字 為</kbd> “ ”（空白文字）。'],
+ blocks:S_add('',H),
+ memo:'不空就<b>加、存、清</b>。'},
+{id:'F2-5',g:'F2',s:'F',title:'點一下就刪除',why:'買到了就點清單裡的那一項，把它刪掉。',
+ steps:['點 lv待買清單 → 拖 <kbd>當 lv待買清單.選擇完成</kbd>。','<kbd>清單</kbd> → <kbd>刪除清單項目</kbd>：清單 <kbd>取得 全域 購物清單</kbd>、第幾個 <kbd>lv待買清單.選中項索引</kbd>。','<kbd>呼叫 儲存待買項目</kbd>。'],
+ blocks:S_del(H),
+ memo:'<b>點第幾項就刪第幾項</b>：選中項索引從 1 開始，剛好對上清單的位置。'},
+{id:'F2-6',g:'F2',s:'F',title:'清空全部',why:'全部買完了，一次清掉。',
+ steps:['<kbd>當 btn清空.被點選</kbd>：<kbd>設置 全域 購物清單 為 建立空清單</kbd>。','<kbd>呼叫 儲存待買項目</kbd>。'],
+ blocks:S_clear(H),
+ memo:'清空＝<b>換成空清單，再存檔</b>。'},
+{id:'F3-1',g:'F3',s:'F',title:'測試待買清單',why:'清單和存檔都要測，最後從主畫面把四個功能全部走一遍。',
+ steps:['連到手機，照清單逐項測。'],
+ extra:`<ul class="check"><li>沒打字按加入會提醒（F2-3）</li><li>打「牛奶」按加入，清單多一行，輸入盒清空（F2-4）</li><li>點「牛奶」那一行就刪掉（F2-5）</li><li>回主畫面再進來，清單還在（F2-1、F2-2）</li><li>按清空全部不見，再進來也是空的（F2-6）</li><li>主畫面四個按鈕都能開、都能回來（B2）</li></ul>`,
+ memo:'<b>測不過就對照編號回去看</b>，這就是分段學習的好處。'},
+{id:'F-複習',g:'R',s:'F',type:'quiz',title:'F 小複習：待買清單',qa:[
+ ['購物清單一開始為什麼用「建立空清單」？','一開始沒有東西，而且之後要用增加清單項目往裡面加。'],
+ ['加入清單前要先檢查什麼？','輸入盒是不是空的（是否為空）。'],
+ ['點清單顯示器的某一項，怎麼知道點了第幾項？','清單顯示器的「選中項索引」。'],
+ ['「儲存待買項目」程序做哪兩件事？','把清單存進 TinyDB（shop），再更新清單顯示器的元素。']]},
+{id:'結業',g:'Z',s:'Z',type:'final',title:'總複習'}
+];
+
+/* ---------- 狀態 ---------- */
+const app=document.getElementById('app');
+const $=s=>app.querySelector(s);
+const KEY='life-helper-v1';
+let st={i:0,done:{},filter:'all',mem:false,en:true,time:{},rec:{},events:[],user:null,view:null};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+if(!(st.i>=0&&st.i<PAGES.length))st.i=0;
+{let c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}c=c.trim().slice(0,12);if(/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(c))st.cls=c;}
+st.view=null;st.time=st.time||{};st.rec=st.rec||{};st.events=st.events||[];
+
+const IMG={};
+
+/* ---------- 畫面 ---------- */
+const visible=()=>PAGES.map((p,i)=>i).filter(i=>st.filter==='all'||PAGES[i].s===st.filter);
+function renderNav(){
+ const chips=['all','A','B','C','D','E','F'].map(k=>`<button class="chip s${k}" data-f="${k}" aria-pressed="${st.filter===k}">${k==='all'?'全部':k+' '+SEC[k][0]}</button>`).join('');
+ let h=`<div class="chips">${chips}</div>`,ls='',lg='';
+ PAGES.forEach((p,i)=>{
+  if(st.filter!=='all'&&p.s!==st.filter)return;
+  if(p.s!==ls){h+=`<div class="sec s${p.s}">${'ABCDEF'.includes(p.s)?p.s+'　':''}${SEC[p.s]}</div>`;ls=p.s;lg=''}
+  if(p.g!==lg&&GRP[p.g]){h+=`<div class="grp">${GRP[p.g]}</div>`;lg=p.g}
+  const t=p.type==='overview'?'六站路線圖':p.title;
+  h+=`<button class="it s${p.s} ${i===st.i&&!st.view?'on':''}" data-i="${i}"><span class="id">${p.id}</span><span>${t}</span>${st.done[p.id]?'<span class="ok">✓</span>':''}</button>`;
+ });
+ $('#nav').innerHTML=h;
+ const ps=PAGES.filter(p=>!['overview','final'].includes(p.type));
+ $('#bar').style.width=(ps.filter(p=>st.done[p.id]).length/ps.length*100)+'%';
+}
+function overview(){
+ const stops=[['A','想','規劃畫面'],['B','開','主畫面開門'],['C','喝','喝水記錄'],['D','泡','泡麵計時'],['E','抽','抽小任務'],['F','買','待買清單']];
+ return `<p class="crumb">開始</p><h2>居家小管家六個字：想、開、喝、泡、抽、買</h2>
+ <div class="hero"><div><p class="why" style="margin:0">先<b>想</b>好五個畫面和流程，主畫面的按鈕負責<b>開</b>門，再依序做<b>喝</b>水記錄、<b>泡</b>麵計時器、<b>抽</b>今日小任務、<b>買</b>東西的待買清單。每一站拆成 A1-1、A1-2…一頁只學一件事。</p></div>${PH_MAIN}</div>
+ <div class="road">${stops.map(s=>`<button class="stn s${s[0]}" data-jump="${s[0]}"><span class="lt">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small></button>`).join('')}</div>
+ <h3>五個「當…就…」記起來就會寫</h3>
+ <div class="whens">
+  <div class="when"><span class="n">1</span><div><em>當</em> 主畫面按鈕被點 → 開啟另一畫面；功能畫面按回主畫面 → 關閉畫面 <small>（B2）</small></div></div>
+  <div class="when"><span class="n">2</span><div><em>當</em> 按喝了一杯 → 杯數加一、存 TinyDB、顯示、滿 8 杯提醒 <small>（C2）</small></div></div>
+  <div class="when"><span class="n">3</span><div><em>當</em> Clock1 每秒響 → sec 減一、顯示，到 0 就停、震動、提醒 <small>（D2）</small></div></div>
+  <div class="when"><span class="n">4</span><div><em>當</em> 按抽任務 → 從任務清單隨機選一個，用對話框顯示 <small>（E2）</small></div></div>
+  <div class="when"><span class="n">5</span><div><em>當</em> 按加入 → 空的就提醒，不空就加入清單、存檔、清空輸入盒 <small>（F2）</small></div></div>
+ </div>
+ <h3>怎麼用這個助手</h3>
+ <ol class="steps"><li>B～F 的操作頁都有 <kbd>🎬 看動態示範</kbd>：在模擬的 App Inventor 裡看游標一步一步做，看完可以按「換我做」自己拼拼看，再到真的 App Inventor 照做。</li><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的進度，用學校帳號登入就會交給老師。</li></ol>
+ <p class="crumb src">參考：<a href="https://www.youtube.com/watch?v=mxEa9Gd8o0w" target="_blank" rel="noopener">11510 宜蘭縣科技競賽 APP Inventor 生活應用組範例教學（楊智超老師）</a>、<a href="https://docs.google.com/presentation/d/18uNtt6NH-7n5Fs79L7QEt1RI2f3s_KWj6uGCwM0fdsg/edit" target="_blank" rel="noopener">生活應用組 APP 競賽模擬題簡報</a>。另一組題目：<a href="../">打地鼠助手</a></p>`;
+}
+function finalPage(){
+ const box=(t,h)=>`<h3>${t}</h3>`+BL(h,t);
+ return `<p class="crumb">結業</p><h2>總複習：想開喝泡抽買</h2>
+ <table class="tbl"><thead><tr><th>站</th><th>做了什麼</th><th>口訣</th></tr></thead><tbody>
+ <tr><td>A 想</td><td>五個畫面、元件命名、多畫面／TinyDB／清單三個新觀念、流程圖</td><td>開門用名字、關門不用名字；改了就存、打開就讀</td></tr>
+ <tr><td>B 開</td><td>Screen1 版面、新增 Screen2～5、四個按鈕開啟畫面</td><td>一份改兩處：按鈕、畫面</td></tr>
+ <tr><td>C 喝</td><td>杯數變數、showCups 程序、TinyDB 讀寫、8 杯提醒、歸零</td><td>加一、存檔、顯示、問 8 杯</td></tr>
+ <tr><td>D 泡</td><td>sec 變數、Clock1 倒數、震動與提醒、停止</td><td>每秒減一、顯示、到零就停</td></tr>
+ <tr><td>E 抽</td><td>建立清單、隨機選取清單項目、對話框</td><td>抽一個、合併、跳出來</td></tr>
+ <tr><td>F 買</td><td>清單顯示器、空白檢查、增加／刪除清單項目、存檔程序</td><td>空就提醒，不空就加、存、清</td></tr></tbody></table>
+ ${box('Screen1 主畫面',S1_ALL(''))}
+ ${box('Screen2 喝水記錄',W_decl()+homeB()+W_show()+W_init()+W_drink('','')+W_zero())}
+ ${box('Screen3 泡麵計時器',N_decl()+N_start()+N_tick('','')+N_stop()+N_home())}
+ ${box('Screen4 今日小任務',K_decl()+homeB()+K_draw())}
+ ${box('Screen5 待買清單',S_decl()+homeB()+S_init()+S_save()+S_add('','')+S_del()+S_clear())}
+ <div class="memo">挑戰：不看助手，在紙上默寫五個「當…就…」。寫不出來的那一段，回到對應編號再看一次。</div>`;
+}
+function renderPage(){
+ const p=PAGES[st.i];let h='';
+ if(p.type==='overview')h=overview();
+ else if(p.type==='final')h=finalPage();
+ else{
+  h=`<p class="crumb"><b>${p.s+' '+SEC[p.s]}</b>${GRP[p.g]?'　›　'+GRP[p.g]:''}</p><h2><span class="pid">${p.id}</span>${p.title}</h2>`;
+  if(p.type==='quiz'){
+   h+=`<p class="why">先自己回答，再點題目看答案。答不出來的，回到那一節再看一次。</p>`+p.qa.map(q=>`<button class="qa"><div class="q">${q[0]}</div><div class="a">${q[1]}</div></button>`).join('');
+  }else{
+   h+=`<p class="why">${p.why}</p>`;
+   if(SIMP.has(p.id))h+=`<button class="simbtn" data-sim="${p.id}"><span class="ic">🎬</span><span><b>看動態示範</b><small>在模擬的 App Inventor 裡，游標一步一步拖積木、改屬性給你看；看完還能「換我做」自己練習</small></span></button>`;
+   if(p.extra)h+=p.extra;
+   h+=`<h3>操作步驟</h3><ol class="steps">${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`;
+   if(p.blocks)h+=`<h3>積木</h3><p class="legend"><span>虛線框</span> 是這一頁新加的積木</p>`+BL(p.blocks,p.lab);
+  }
+  if(p.memo)h+=`<div class="memo">${p.memo}</div>`;
+  if(p.pit)h+=`<div class="pit"><b>常見錯誤：</b>${p.pit}</div>`;
+  if(p.vid)h+=`<div class="vid"><b>對照影片：</b>${p.vid}</div>`;
+  h+=`<label class="done"><input type="checkbox" id="chk" ${st.done[p.id]?'checked':''}> 這一頁我做完了／記住了</label>`;
+ }
+ $('#card').className='card s'+p.s;
+ $('#card').innerHTML=h;
+ $('#main').scrollTop=0;enterAt=Date.now();
+ const vis=visible(),k=vis.indexOf(st.i),pv=vis[k-1],nx=vis[k+1];
+ $('#prev').disabled=pv===undefined;$('#next').disabled=nx===undefined;
+ $('#prev').textContent=pv===undefined?'← 上一頁':'← '+PAGES[pv].id;
+ $('#next').textContent=nx===undefined?'這段結束':PAGES[nx].id+' →';
+ renderNav();
+}
+function go(i){flushTime();st.view=null;st.i=i;save();renderPage();scheduleSync();$('#nav').classList.remove('open')}
+function step(d){if(st.view){st.view=null;renderPage();return}const vis=visible(),k=vis.indexOf(st.i),t=vis[k+d];if(t!==undefined)go(t)}
+
+/* ---------- 學習紀錄與 Google 同步 ---------- */
+/* 老師設定：clientId＝Google Cloud 的 OAuth 用戶端 ID；endpoint＝Apps Script 網頁應用程式網址（見 老師設定說明.md） */
+const GCFG=Object.assign({clientId:'',endpoint:'',domain:'smail.ilc.edu.tw'},window.WHACK_CFG||{});
+const COURSE='居家小管家';      // 課程名稱：老師試算表裡的課程分頁名稱
+const FAST=20;            // 一般頁停留不到 20 秒就勾完成 → 標記「太快」
+const STUDY=PAGES.filter(p=>!['overview','final'].includes(p.type));
+let enterAt=Date.now(),idToken=null,tokenExp=0,syncTimer=null,syncMsg='';
+function flushTime(){const p=PAGES[st.i];if(!p||st.view)return;const now=Date.now();const d=Math.min(now-enterAt,600000);if(d>0&&!document.hidden){st.time[p.id]=(st.time[p.id]||0)+d/1000}enterAt=now}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushTime();save()}else enterAt=Date.now()});
+const isFast=id=>{const r=st.rec[id];if(!r)return false;const p=PAGES.find(x=>x.id===id);return r.sec<(p&&p.type==='quiz'?10:FAST)};
+const mmss=s=>{s=Math.round(s||0);return s<60?s+' 秒':Math.floor(s/60)+' 分 '+(s%60)+' 秒'};
+const when=ts=>ts>1?new Date(ts).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'（舊紀錄）';
+function summary(){
+ const sec={};'ABCDEF'.split('').forEach(k=>{const l=STUDY.filter(p=>p.s===k);sec[k]=Math.round(l.filter(p=>st.done[p.id]).length/l.length*100)});
+ const done=STUDY.filter(p=>st.done[p.id]);
+ return{pct:Math.round(done.length/STUDY.length*100),sec,done:done.length,total:STUDY.length,minutes:Math.round(Object.values(st.time).reduce((a,b)=>a+b,0)/60),
+  course:COURSE,cls:st.cls||'',seat:st.seat||'',stations:'ABCDEF'.split('').map(k=>k+SEC[k][0]+':'+sec[k]).join('|'),fast:done.filter(p=>isFast(p.id)).length,current:PAGES[st.i].id,list:done.map(p=>p.id).join(',')};
+}
+function markDone(id,on){
+ flushTime();
+ if(on){st.done[id]=Date.now();st.rec[id]={at:st.done[id],sec:Math.round(st.time[id]||0)};st.events.push({id,at:st.done[id],sec:st.rec[id].sec,fast:isFast(id)})}
+ else{delete st.done[id];delete st.rec[id];st.events.push({id,at:Date.now(),sec:0,undo:true})}
+ save();scheduleSync();
+}
+/* Google 登入（只限學校網域） */
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(atob(s).split('').map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))};
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
+async function showLogin(el){
+ try{await loadGIS()}catch(e){el.textContent='無法載入 Google 登入，請確認網路。';return}
+ google.accounts.id.initialize({client_id:GCFG.clientId,callback:onCred,auto_select:false,ux_mode:'popup',context:'signin'});
+ google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW',width:260});
+}
+function onCred(r){
+ let p;try{p=JSON.parse(b64(r.credential.split('.')[1]))}catch(e){toast('登入資料讀取失敗');return}
+ if(p.hd!==GCFG.domain){toast('請改用 @'+GCFG.domain+' 的學校帳號登入');return}
+ idToken=r.credential;tokenExp=p.exp;st.user={email:p.email,name:p.name||''};save();toast('已登入 '+p.email);
+ if(st.view==='record')renderRecord();doSync();
+}
+function logout(){idToken=null;tokenExp=0;st.user=null;save();try{google.accounts.id.disableAutoSelect()}catch(e){}renderRecord();toast('已登出')}
+function scheduleSync(){if(!GCFG.endpoint||!idToken)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,2500)}
+const ERR={cls:'請先填寫班級',seat:'請先填寫座號',course:'課程名稱有誤',token:'登入憑證無效，請重新登入',aud:'網站設定不符（請老師檢查用戶端 ID）',domain:'不是學校帳號',expired:'登入已過期，請重新登入'};
+async function doSync(){
+ if(!GCFG.endpoint||!idToken)return;
+ if(Date.now()/1000>tokenExp-30){idToken=null;syncMsg=ERR.expired;if(st.view==='record')renderRecord();toast(syncMsg);return}
+ if(!st.cls||!st.seat){syncMsg=!st.cls?ERR.cls:ERR.seat;if(st.view==='record')renderRecord();return}
+ flushTime();const ev=st.events.slice();
+ try{
+  const r=await fetch(GCFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:idToken,summary:summary(),events:ev})});
+  const j=await r.json();
+  if(j.ok){st.events=st.events.slice(ev.length);st.lastSync=Date.now();save();syncMsg='已同步到老師的試算表（'+when(st.lastSync)+'）'}
+  else{syncMsg='同步失敗：'+(ERR[j.err]||j.err);if(j.err==='token'||j.err==='expired')idToken=null}
+ }catch(e){syncMsg='同步失敗：網路有問題，稍後會再試'}
+ if(st.view==='record')renderRecord();
+}
+setInterval(()=>{if(idToken){flushTime();save();doSync()}},180000);
+/* 紀錄頁 */
+function renderRecord(){
+ const s=summary();const total=Object.values(st.time).reduce((a,b)=>a+b,0);
+ const bars='ABCDEF'.split('').map(k=>`<div class="rb s${k}"><span class="rk">${k} ${SEC[k][0]}</span><span class="rt"><i style="width:${s.sec[k]}%"></i></span><span class="rp">${s.sec[k]}%</span></div>`).join('');
+ const rows=STUDY.filter(p=>st.done[p.id]).sort((a,b)=>st.done[a.id]-st.done[b.id]).map(p=>{const r=st.rec[p.id]||{};const f=isFast(p.id);
+  return `<tr class="s${p.s}"><td><b class="rid">${p.id}</b></td><td>${p.title}</td><td>${when(st.done[p.id])}</td><td>${r.sec!==undefined?mmss(r.sec):'—'}${f?' <span class="fast">太快</span>':''}</td></tr>`}).join('');
+ let g='';
+ if(!GCFG.clientId||!GCFG.endpoint)g=`<p class="crumb">老師還沒有設定雲端紀錄，目前進度只存在這台電腦的瀏覽器。</p>`;
+ else if(idToken&&st.user)g=`<p>已登入：<b>${st.user.email}</b></p><p class="crumb">${syncMsg||'進度會自動同步到老師的試算表。'}${st.events.length?'（還有 '+st.events.length+' 筆等待上傳）':''}</p><div class="cp"><button class="btn" data-act="sync">立即同步</button><button class="btn ghost" data-act="logout">登出</button></div>`;
+ else g=`<p>用學校 Google 帳號（@${GCFG.domain}）登入，進度會自動交給老師。</p>${st.user?`<p class="crumb">上次登入：${st.user.email}。登入有效 1 小時，過期後請再按一次。${st.events.length?'有 '+st.events.length+' 筆進度等待上傳。':''}</p>`:''}${syncMsg?`<p class="crumb">${syncMsg}</p>`:''}<div id="gbtn"></div>${pip?'<p class="crumb">請先收回浮動視窗再登入。</p>':''}`;
+ $('#card').className='card sO';
+ $('#card').innerHTML=`<p class="crumb">學習紀錄</p><h2>我的學習紀錄</h2>
+ <div class="rsum"><div><b>${s.pct}%</b><small>完成 ${s.done}／${s.total} 頁</small></div><div><b>${Math.round(total/60)}</b><small>學習分鐘</small></div><div><b>${s.fast}</b><small>太快完成的頁</small></div></div>
+ <h3>各站進度</h3>${bars}
+ <h3>交給老師</h3><div class="gbox"><div class="clsrow"><label for="clsIn">班級</label><input id="clsIn" maxlength="12" placeholder="例如 701" value="${st.cls||''}"><label for="seatIn">座號</label><input id="seatIn" class="seat" inputmode="numeric" maxlength="2" placeholder="例如 5" value="${st.seat||''}"><button class="btn ghost" data-act="cls">儲存</button></div>${st.cls&&st.seat?'':'<p class="crumb">先填班級和座號，老師的名單才會照座號排好。從老師給的班級連結進來，班級會自動填好。</p>'}${g}</div>
+ <h3>完成紀錄</h3>${rows?`<div class="scroll"><table class="tbl rtbl"><thead><tr><th>編號</th><th>頁面</th><th>完成時間</th><th>停留</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="crumb">還沒有完成的頁面。</p>'}
+ <p class="crumb">「太快」＝在那一頁停留不到 ${FAST} 秒（複習頁 10 秒）就勾完成。老師會看到這個標記。</p>
+ <div class="cp"><button class="btn" data-act="copy">複製進度摘要</button><button class="btn ghost" data-act="clear">${st.clearAsk?'再按一次確定清除':'清除這台電腦的紀錄'}</button></div>`;
+ $('#prev').disabled=false;$('#prev').textContent='← 回到 '+PAGES[st.i].id;$('#next').disabled=true;$('#next').textContent='學習紀錄';
+ $('#main').scrollTop=0;renderNav();
+ const gb=$('#gbtn');if(gb&&GCFG.clientId&&!pip)showLogin(gb);
+}
+function openRecord(){flushTime();st.view='record';st.clearAsk=false;renderRecord();$('#nav').classList.remove('open')}
+function recordText(){const s=summary();return `居家小管家助手學習紀錄${st.cls?'｜'+st.cls+' 班':''}${st.seat?' '+st.seat+' 號':''}${st.user?'｜'+st.user.email:''}\n完成 ${s.done}/${s.total} 頁（${s.pct}%）、學習 ${s.minutes} 分鐘、太快完成 ${s.fast} 頁\n各站：${'ABCDEF'.split('').map(k=>k+SEC[k][0]+' '+s.sec[k]+'%').join('、')}\n已完成：${s.list||'無'}\n產生時間：${when(Date.now())}`}
+
+/* ---------- 事件 ---------- */
+app.addEventListener('click',async e=>{
+ const t=e.target;
+ const it=t.closest('.it');if(it)return go(+it.dataset.i);
+ const ch=t.closest('.chip');if(ch){flushTime();st.view=null;st.filter=ch.dataset.f;const vis=visible();if(!vis.includes(st.i))st.i=vis[0];save();renderPage();return}
+ const j=t.closest('[data-jump]');if(j){flushTime();st.filter=j.dataset.jump;st.i=PAGES.findIndex(p=>p.s===j.dataset.jump);save();renderPage();return}
+ const qa=t.closest('.qa');if(qa)return qa.classList.toggle('open');
+ const bl=t.closest('.blocks');if(bl&&st.mem)return bl.classList.add('reveal');
+ const sm=t.closest('[data-sim]');if(sm)return openSim(sm.dataset.sim);
+ const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('已複製 '+cp.dataset.copy)}catch(err){toast('無法自動複製，請直接選取：'+cp.dataset.copy)}return}
+ const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12),n=($('#seatIn').value||'').trim();if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}if(n&&!(+n>=1&&+n<=99&&/^\d+$/.test(n))){toast('座號請填 1～99 的數字');return}st.cls=v;st.seat=n?+n:'';save();toast(v?'班級 '+v+(n?'、座號 '+n:''):'已清除');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
+ const dl=t.closest('[data-dl]');if(dl){const a=document.createElement('a');a.href=IMG[dl.dataset.dl];a.download=dl.dataset.dl+'.png';document.body.appendChild(a);a.click();a.remove();toast('已嘗試下載；沒反應就對圖片按右鍵另存');}
+});
+app.addEventListener('change',e=>{if(e.target.id==='chk'){const id=PAGES[st.i].id;markDone(id,e.target.checked);renderNav();if(e.target.checked)toast('完成 '+id+'！')}});
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+$('#recBtn').onclick=openRecord;
+$('#menuBtn').onclick=()=>$('#nav').classList.toggle('open');
+const applyFlags=()=>{app.classList.toggle('mem',st.mem);app.classList.toggle('noen',!st.en);$('#memBtn').setAttribute('aria-pressed',st.mem);$('#enBtn').setAttribute('aria-pressed',st.en)};
+$('#memBtn').onclick=()=>{st.mem=!st.mem;save();applyFlags();renderPage()};
+$('#enBtn').onclick=()=>{st.en=!st.en;save();applyFlags()};
+const onKey=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
+document.addEventListener('keydown',onKey);
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- 動態示範（模擬器） ---------- */
+function openSim(id){
+ const url='sim.html?p='+encodeURIComponent(id);
+ if(pip){try{window.open(url+'&play=1','lifeSim')}catch(e){}toast('動態示範開在另一個分頁');return}
+ const ov=$('#simov');ov.innerHTML=`<iframe src="${url}&embed=1" title="App Inventor 模擬器：${id}" allow="clipboard-write"></iframe>`;ov.classList.add('show');
+}
+function closeSim(){const ov=$('#simov');ov.classList.remove('show');ov.innerHTML=''}
+window.addEventListener('message',e=>{if(e.data&&e.data.sim==='close')closeSim()});
+
+/* ---------- 置頂浮動視窗 ---------- */
+let pip=null;const ph=document.getElementById('ph');
+function back(){document.body.appendChild(app);ph.classList.remove('show');pip=null;$('#floatBtn').textContent='📌 浮動'}
+$('#floatBtn').onclick=async()=>{
+ if(pip){pip.close();return}
+ let top=false;try{top=window.top===window}catch(e){}
+ if('documentPictureInPicture' in window&&top){
+  try{
+   pip=await documentPictureInPicture.requestWindow({width:440,height:740});
+   document.querySelectorAll('style,link[rel=stylesheet]').forEach(n=>pip.document.head.appendChild(n.cloneNode(true)));
+   pip.document.title='居家小管家助手';
+   const th=document.documentElement.dataset.theme;if(th)pip.document.documentElement.dataset.theme=th;
+   pip.document.body.appendChild(app);ph.classList.add('show');
+   pip.document.addEventListener('keydown',onKey);
+   pip.addEventListener('pagehide',back);
+   $('#floatBtn').textContent='↩ 收回';
+   return;
+  }catch(e){pip=null}
+ }
+ let w=null;try{w=window.open(location.href.split('#')[0],'lifeHelper','width=440,height=740')}catch(e){}
+ toast(w?'已開成獨立小視窗。要「永遠在最上層」，請用電腦版 Chrome／Edge 直接開這個網頁再按浮動':'這裡不能開浮動視窗：請把網頁單獨開在 Chrome／Edge 分頁後再按');
+};
+
+applyFlags();renderPage();
+}
+</script>
+</body>
+</html>
