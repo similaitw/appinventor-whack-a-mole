@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* 模擬 App Inventor 的教學畫面：上方工具列、設計師／程式設計兩個工作區、下方字幕與播放控制 */
-:root{--g:#7cab2e;--gd:#4d7317;--gold:#d39b1e;--ink:#22261a;--mute:#646a55;--line:#d6d6d6;--bg:#f4f1e8;--hl:#ffcc00;
- --sB:#2563a8;--sC:#0f7d72;--sD:#b83a2e;--sE:#b0600a;--sF:#4d7317}
+:root{--g:#e0705a;--gd:#24467a;--gold:#ef8a5f;--ink:#1d2433;--mute:#5d6678;--line:#d6d6d6;--bg:#f3f5fa;--hl:#ffcc00;
+ --sB:#3949ab;--sC:#0277bd;--sD:#a15c07;--sE:#00796b;--sF:#7b1fa2}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
@@ -54,8 +54,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .viewer{overflow:auto;display:flex;flex-direction:column;align-items:center;padding:12px 8px}
 .vhint{font-size:12px;color:#777;margin-bottom:6px}
 .phone{width:280px;max-width:100%;border:10px solid #333;border-radius:22px;background:#fff;min-height:440px;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.phone .sb{height:16px;background:#3d6b14}
-.phone .tt{background:#5f8f23;color:#fff;padding:6px 10px;font-weight:700;font-size:15px}
+.phone .sb{height:16px;background:#1c355e}
+.phone .tt{background:#24467a;color:#fff;padding:6px 10px;font-weight:700;font-size:15px}
 .phone .body{flex:1;display:flex;flex-direction:column;padding:4px;gap:2px}
 .phone .body.center{align-items:center}
 .vc{position:relative}
@@ -119,17 +119,17 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .modal .ok{display:inline-block;background:#8bb34a;color:#fff;border-radius:4px;padding:2px 14px}
 
 /* 下方字幕與控制 */
-.dock{background:#1f2416;color:#f3f1e6;padding:8px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.dock{background:#172033;color:#eef1f7;padding:8px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
 .ctl{display:flex;gap:6px;flex-wrap:wrap}
-.cb{border:0;border-radius:9px;min-height:40px;padding:0 12px;background:#39402b;color:#fff;font-weight:700;white-space:nowrap}
+.cb{border:0;border-radius:9px;min-height:40px;padding:0 12px;background:#2c3a55;color:#fff;font-weight:700;white-space:nowrap}
 .cb.pri{background:var(--gold);color:#22261a}
-.cb[aria-pressed=true]{background:#7cab2e;color:#fff}
+.cb[aria-pressed=true]{background:#e0705a;color:#fff}
 .cb:disabled{opacity:.4;cursor:default}
 .cap{font-size:16px;line-height:1.45;min-height:46px;display:flex;flex-direction:column;justify-content:center}
 .cap .n{font:700 12px/1 ui-monospace,Menlo,monospace;color:#c7c2a8;margin-bottom:3px}
 .cap .t b{color:#ffd65a}
-.cap .sub{color:#a6e05a;font-size:14px}
-.prog{height:4px;background:#39402b;border-radius:3px;overflow:hidden;margin-top:4px}
+.cap .sub{color:#ffb59a;font-size:14px}
+.prog{height:4px;background:#2c3a55;border-radius:3px;overflow:hidden;margin-top:4px}
 .prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
 .res{position:absolute;right:12px;bottom:12px;z-index:30;max-width:min(420px,calc(100% - 24px));background:#fff;border:2px solid var(--gd);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:14px;display:none}
 .res.show{display:block}

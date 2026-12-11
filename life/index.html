@@ -12,9 +12,9 @@
 /* VOICE: 教室工作卡，親切、清楚，一頁只講一件事
    IDEA: App Inventor 積木工作台＋可撕下來貼在螢幕邊的步驟卡
    PICTURE: 中文積木示意、流程圖與手機畫面示意；首頁是六站路線與主畫面
-   COLOUR and TYPE: App Inventor 橄欖綠為主、泥土棕為輔、事件金黃強調；Noto Sans TC
+   COLOUR and TYPE: 居家深藍為主、珊瑚橘強調（跟打地鼠的橄欖綠區分）；Noto Sans TC
    LAYOUT: 寬螢幕左目錄右卡片；窄（浮動視窗）目錄收成抽屜 */
-:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#16180f);--card:light-dark(#fffdf7,#202318);--ink:light-dark(#22261a,#ecebdf);--mute:light-dark(#646a55,#a9ad97);--line:light-dark(#dcd6c3,#3a3e2e);--g:#7cab2e;--gd:light-dark(#4d7317,#a3d257);--soil:light-dark(#8a5a32,#c89466);--gold:#d39b1e;--soft:light-dark(#eef4df,#2a321b)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fa,#12151d);--card:light-dark(#ffffff,#1b2030);--ink:light-dark(#1d2433,#e6e9f2);--mute:light-dark(#5d6678,#a3abbd);--line:light-dark(#d5dbe7,#323a4f);--g:#e0705a;--gd:light-dark(#24467a,#8fb0ec);--soil:light-dark(#b5523b,#f0a08a);--gold:#ef8a5f;--soft:light-dark(#e8eef9,#222a3d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
@@ -38,7 +38,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 nav{overflow-y:auto;border-right:1px solid var(--line);padding:10px 8px 40px;background:var(--card)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:2px 4px 10px}
 .chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;min-height:36px;padding:0 11px;font-size:14px;font-weight:700}
-.sA{--sc:light-dark(#6d4fa3,#b39ae6)}.sB{--sc:light-dark(#2563a8,#7fb2ef)}.sC{--sc:light-dark(#0f7d72,#5fd0c2)}.sD{--sc:light-dark(#b83a2e,#f08a7e)}.sE{--sc:light-dark(#b0600a,#f2a64a)}.sF{--sc:light-dark(#4d7317,#a3d257)}.sO,.sZ,.sall{--sc:var(--gd)}
+.sA{--sc:light-dark(#b0306a,#ef8fb8)}.sB{--sc:light-dark(#3949ab,#9fa8ef)}.sC{--sc:light-dark(#0277bd,#6cc3f5)}.sD{--sc:light-dark(#a15c07,#e8b060)}.sE{--sc:light-dark(#00796b,#5fcfbf)}.sF{--sc:light-dark(#7b1fa2,#cf8be8)}.sO,.sZ,.sall{--sc:var(--gd)}
 .chip{border-color:var(--sc,var(--line))}.chip[aria-pressed=true]{background:var(--sc);color:#fff;border-color:transparent}
 .sec{margin:10px 0 2px;padding:4px 8px;font-weight:900;font-size:15px;color:var(--sc,var(--gd));border-left:4px solid var(--sc,transparent)}
 .grp{font-size:13px;color:var(--mute);padding:6px 8px 2px 12px;font-weight:700}
@@ -60,7 +60,7 @@ ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
 ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 38px}
 ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--sc,var(--gd));color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center}
 kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
-.memo{margin:16px 0;padding:12px 14px 12px 50px;border-radius:12px;background:light-dark(#fff4d4,#3a3015);position:relative}
+.memo{margin:16px 0;padding:12px 14px 12px 50px;border-radius:12px;background:light-dark(#fdeee8,#3a2620);position:relative}
 .memo::before{content:"記";position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:8px;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
 .pit{margin:10px 0;padding:10px 14px;border-left:4px solid #c8553d;background:light-dark(#fbebe6,#3a201a);border-radius:0 10px 10px 0;font-size:15px}
 .vid{margin:10px 0;padding:10px 14px;border-left:4px solid var(--g);background:var(--soft);border-radius:0 10px 10px 0;font-size:15px}
@@ -163,7 +163,7 @@ kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var
 .whens{display:grid;gap:8px;margin:10px 0}
 .when{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
 .when .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
-.when em{font-style:normal;font-weight:900;color:#c98a14}
+.when em{font-style:normal;font-weight:900;color:var(--soil)}
 .qa{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0;min-height:48px}
 .qa .a{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--gd);font-weight:700}
 .qa.open .a{display:block}

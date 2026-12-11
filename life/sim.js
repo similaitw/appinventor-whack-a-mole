@@ -369,7 +369,7 @@ blk(S('ai_num','w:igd',{NUM:'0'}),IN('w:ig','DEF'),{say:'<b>無標籤時之回�
 blk(S('ai_proc_call','w:ic',{PROC:'showCups'}),NX('w:is'),{say:'「程序」拖出 <b>呼叫 showCups</b>，把杯數顯示出來'});
 
 page('C2-4','blocks','Screen2');
-blk(S('ai_ev_Button','w:a',{COMP:'btn喝水'}),XY(560,20),{say:'點 <b>btn喝水</b>，拖出 <b>當 btn喝水.被點選</b>'});
+blk(S('ai_ev_Button','w:a',{COMP:'btn喝水'}),XY(660,20),{say:'點 <b>btn喝水</b>，拖出 <b>當 btn喝水.被點選</b>'});
 blk(S('ai_set','w:as',{VAR:'杯數'}),IN('w:a','DO'),{say:'<b>設置 全域 杯數 為</b>'});
 blk(S('ai_arith','w:aa',{OP:'+'}),IN('w:as','VALUE'),{say:'「數學」拖出 <b>+</b>'});
 blk(S('ai_get','w:aag',{VAR:'杯數'}),IN('w:aa','A'),{say:'左邊 <b>取得 全域 杯數</b>'});
@@ -388,7 +388,7 @@ blk(S('ai_m_Notifier_alert','w:afm',{COMP:'Notifier1'}),IN('w:af','DO'),{say:'�
 blk(S('ai_text','w:afmt',{TEXT:'今天的喝水目標達成！'}),IN('w:afm','MSG'),{say:'<b>通知</b>：“今天的喝水目標達成！”'});
 
 page('C2-6','blocks','Screen2');
-blk(S('ai_ev_Button','w:z',{COMP:'btn歸零'}),XY(560,420),{say:'點 <b>btn歸零</b>，拖出 <b>當 btn歸零.被點選</b>'});
+blk(S('ai_ev_Button','w:z',{COMP:'btn歸零'}),XY(660,440),{say:'點 <b>btn歸零</b>，拖出 <b>當 btn歸零.被點選</b>'});
 blk(S('ai_set','w:zs',{VAR:'杯數'}),IN('w:z','DO'),{say:'<b>設置 全域 杯數 為</b>'});
 blk(S('ai_num','w:zsv',{NUM:'0'}),IN('w:zs','VALUE'),{say:'<b>0</b>'});
 dup('w:ast','w:ast','w:zst',NX('w:zs'),null,{say:'把「呼叫 TinyDB1.儲存數值」<b>複製</b>一份接上：歸零也要存檔'});
@@ -547,7 +547,7 @@ blk(S('ai_get','s:psv',{VAR:'購物清單'}),IN('s:ps','VAL'),{say:'<b>儲存值
 dup('s:il','s:il','s:pl',NX('s:ps'),null,{say:'把「設 lv待買清單.元素 為 購物清單」<b>複製</b>一份接上：存完就更新畫面'});
 
 page('F2-3','blocks','Screen5');
-blk(S('ai_ev_Button','s:a',{COMP:'btn加入清單'}),XY(560,20),{say:'點 <b>btn加入清單</b>，拖出 <b>當 btn加入清單.被點選</b>'});
+blk(S('ai_ev_Button','s:a',{COMP:'btn加入清單'}),XY(700,20),{say:'點 <b>btn加入清單</b>，拖出 <b>當 btn加入清單.被點選</b>'});
 blk(S('ai_ifelse','s:af'),IN('s:a','DO'),{say:'放 <b>如果 則 否則</b>（點齒輪把「否則」拖進去）'});
 blk(S('ai_isempty','s:afe'),IN('s:af','COND'),{say:'「文本」拖出 <b>是否為空</b>'});
 blk(S('ai_get_TextBox','s:afet',{COMP:'txt輸入項目',PROP:'文字'}),IN('s:afe','V'),{say:'點 txt輸入項目，拖出 <b>txt輸入項目.文字</b>'});
@@ -563,14 +563,14 @@ blk(S('ai_set_TextBox','s:adt',{COMP:'txt輸入項目',PROP:'文字'}),NX('s:adc
 blk(S('ai_text','s:adtv',{TEXT:''}),IN('s:adt','VALUE'),{say:'空白文字 “ ”：輸入框清乾淨，方便打下一個'});
 
 page('F2-5','blocks','Screen5');
-blk(S('ai_ev_ListView','s:r',{COMP:'lv待買清單'}),XY(560,330),{say:'點 lv待買清單，拖出 <b>當 lv待買清單.選擇完成</b>（點了清單裡的某一項）'});
+blk(S('ai_ev_ListView','s:r',{COMP:'lv待買清單'}),XY(700,360),{say:'點 lv待買清單，拖出 <b>當 lv待買清單.選擇完成</b>（點了清單裡的某一項）'});
 blk(S('ai_list_remove','s:rr'),IN('s:r','DO'),{say:'「清單」拖出 <b>刪除清單 中的第 個項目</b>'});
 blk(S('ai_get','s:rrl',{VAR:'購物清單'}),IN('s:rr','LIST'),{say:'清單：<b>取得 全域 購物清單</b>'});
 blk(S('ai_get_ListView','s:rri',{COMP:'lv待買清單',PROP:'選中項索引'}),IN('s:rr','INDEX'),{say:'第幾個：<b>lv待買清單.選中項索引</b>（點到第幾項）'});
 blk(S('ai_proc_call','s:rc',{PROC:'儲存待買項目'}),NX('s:rr'),{say:'<b>呼叫 儲存待買項目</b>'});
 
 page('F2-6','blocks','Screen5');
-blk(S('ai_ev_Button','s:c',{COMP:'btn清空'}),XY(560,520),{say:'點 <b>btn清空</b>，拖出 <b>當 btn清空.被點選</b>'});
+blk(S('ai_ev_Button','s:c',{COMP:'btn清空'}),XY(700,560),{say:'點 <b>btn清空</b>，拖出 <b>當 btn清空.被點選</b>'});
 blk(S('ai_set','s:cs',{VAR:'購物清單'}),IN('s:c','DO'),{say:'<b>設置 全域 購物清單 為</b>'});
 blk(S('ai_list_empty','s:csv'),IN('s:cs','VALUE'),{say:'<b>建立空清單</b>'});
 blk(S('ai_proc_call','s:cc',{PROC:'儲存待買項目'}),NX('s:cs'),{say:'<b>呼叫 儲存待買項目</b>'});
