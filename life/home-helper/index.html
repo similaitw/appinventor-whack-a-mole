@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>居家小管家 App Inventor 助手</title>
 <meta name="claude:search" content="App Inventor 生活應用組題目「居家小管家」（主畫面＋喝水記錄、泡麵計時器、今日小任務、待買清單五個畫面）的分段教學助手。依口訣「想、開、喝、泡、抽、買」把流程圖規劃、多畫面切換、TinyDB 存檔、計時器倒數、清單隨機抽與清單顯示器，編成 A1-1 起一頁一個概念的步驟卡，附中文積木示意、流程圖與動態示範。可開成置頂浮動視窗，一邊操作 App Inventor 一邊看。">
-<script src="../config.js"></script>
+<script src="../../config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -44,6 +44,16 @@ nav{overflow-y:auto;border-right:1px solid var(--line);padding:10px 8px 40px;bac
 .grp{font-size:13px;color:var(--mute);padding:6px 8px 2px 12px;font-weight:700}
 .it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:7px 8px 7px 16px;border-radius:8px;font-size:14px;min-height:40px}
 .it:hover{background:var(--soft)}
+.tree .tkids{margin-left:13px;padding-left:6px;border-left:2px dotted var(--line)}
+.tree details>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:8px;min-height:40px;padding:4px 8px}
+.tree details>summary::-webkit-details-marker{display:none}
+.tree details>summary:hover{background:var(--soft)}
+.tree .fo::before{content:"📁";font-size:15px}.tree details[open]>summary .fo::before{content:"📂"}
+.tsec{margin:4px 0}.tsec>summary{font-weight:900;font-size:15px;color:var(--sc,var(--gd));border-left:4px solid var(--sc,transparent)}
+.tsec>summary .cnt{margin-left:auto;font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--mute)}
+.tgrp>summary{font-size:13px;color:var(--mute);font-weight:700;min-height:36px}
+.tree .it{padding-left:8px}.tree .it .fi{font-size:13px;opacity:.7}
+
 .it.on{background:var(--soft);box-shadow:inset 4px 0 var(--sc,var(--g));font-weight:700}
 .it .id{font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--sc,var(--soil));min-width:44px}
 .it .ok{margin-left:auto;color:var(--g);font-weight:900}
@@ -615,23 +625,36 @@ const IMG={};
 
 /* ---------- 畫面 ---------- */
 const visible=()=>PAGES.map((p,i)=>i).filter(i=>st.filter==='all'||PAGES[i].s===st.filter);
+const navOpen={};
 function renderNav(){
  const chips=['all','A','B','C','D','E','F'].map(k=>`<button class="chip s${k}" data-f="${k}" aria-pressed="${st.filter===k}">${k==='all'?'全部':k+' '+SEC[k][0]}</button>`).join('');
- let h=`<div class="chips">${chips}</div>`,ls='',lg='';
- PAGES.forEach((p,i)=>{
-  if(st.filter!=='all'&&p.s!==st.filter)return;
-  if(p.s!==ls){h+=`<div class="sec s${p.s}">${'ABCDEF'.includes(p.s)?p.s+'　':''}${SEC[p.s]}</div>`;ls=p.s;lg=''}
-  if(p.g!==lg&&GRP[p.g]){h+=`<div class="grp">${GRP[p.g]}</div>`;lg=p.g}
-  const t=p.type==='overview'?'六站路線圖':p.title;
-  h+=`<button class="it s${p.s} ${i===st.i&&!st.view?'on':''}" data-i="${i}"><span class="id">${p.id}</span><span>${t}</span>${st.done[p.id]?'<span class="ok">✓</span>':''}</button>`;
- });
- $('#nav').innerHTML=h;
+ const cur=PAGES[st.i];
+ const item=(p,i)=>`<button class="it s${p.s} ${i===st.i&&!st.view?'on':''}" data-i="${i}"><span class="fi" aria-hidden="true">📄</span><span class="id">${p.id}</span><span>${p.type==='overview'?'六站路線圖':p.title}</span>${st.done[p.id]?'<span class="ok">✓</span>':''}</button>`;
+ const isOpen=(key,dflt)=>key in navOpen?navOpen[key]:dflt;
+ let h=`<div class="chips">${chips}</div><div class="tree" role="tree">`;
+ const secs=[];PAGES.forEach((p,i)=>{if(st.filter!=='all'&&p.s!==st.filter)return;let s=secs[secs.length-1];if(!s||s.k!==p.s){s={k:p.s,list:[]};secs.push(s)}s.list.push([p,i])});
+ for(const s of secs){
+  if(!'ABCDEF'.includes(s.k)){h+=s.list.map(([p,i])=>item(p,i)).join('');continue}
+  const study=s.list.filter(([p])=>!['overview','final'].includes(p.type)),dn=study.filter(([p])=>st.done[p.id]).length;
+  const so=isOpen(s.k,st.filter===s.k||cur.s===s.k);
+  h+=`<details class="tsec s${s.k}" data-k="${s.k}" ${so?'open':''}><summary><span class="fo" aria-hidden="true"></span><b>${s.k}</b>　${SEC[s.k]}<span class="cnt">${dn}/${study.length}</span></summary><div class="tkids">`;
+  let g=null;
+  for(const [p,i] of s.list){
+   const gk=GRP[p.g]?p.g:null;
+   if(gk!==(g&&g.k)){if(g)h+='</div></details>';g=null;
+    if(gk){const go=isOpen(gk,cur.g===gk);h+=`<details class="tgrp s${s.k}" data-k="${gk}" ${go?'open':''}><summary><span class="fo" aria-hidden="true"></span>${GRP[gk]}</summary><div class="tkids">`;g={k:gk}}}
+   h+=item(p,i);
+  }
+  if(g)h+='</div></details>';
+  h+='</div></details>';
+ }
+ $('#nav').innerHTML=h+'</div>';
  const ps=PAGES.filter(p=>!['overview','final'].includes(p.type));
  $('#bar').style.width=(ps.filter(p=>st.done[p.id]).length/ps.length*100)+'%';
 }
 function overview(){
  const stops=[['A','想','規劃畫面'],['B','開','主畫面開門'],['C','喝','喝水記錄'],['D','泡','泡麵計時'],['E','抽','抽小任務'],['F','買','待買清單']];
- return `<p class="crumb">開始</p><h2>居家小管家六個字：想、開、喝、泡、抽、買</h2>
+ return `<p class="crumb"><a href="../../" style="color:inherit">首頁</a>　›　生活應用組　›　居家小管家</p><h2>居家小管家六個字：想、開、喝、泡、抽、買</h2>
  <div class="hero"><div><p class="why" style="margin:0">先<b>想</b>好五個畫面和流程，主畫面的按鈕負責<b>開</b>門，再依序做<b>喝</b>水記錄、<b>泡</b>麵計時器、<b>抽</b>今日小任務、<b>買</b>東西的待買清單。每一站拆成 A1-1、A1-2…一頁只學一件事。</p></div>${PH_MAIN}</div>
  <div class="road">${stops.map(s=>`<button class="stn s${s[0]}" data-jump="${s[0]}"><span class="lt">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small></button>`).join('')}</div>
  <h3>五個「當…就…」記起來就會寫</h3>
@@ -644,7 +667,7 @@ function overview(){
  </div>
  <h3>怎麼用這個助手</h3>
  <ol class="steps"><li>B～F 的操作頁都有 <kbd>🎬 看動態示範</kbd>：在模擬的 App Inventor 裡看游標一步一步做，看完可以按「換我做」自己拼拼看，再到真的 App Inventor 照做。</li><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的進度，用學校帳號登入就會交給老師。</li></ol>
- <p class="crumb src">參考：<a href="https://www.youtube.com/watch?v=mxEa9Gd8o0w" target="_blank" rel="noopener">11510 宜蘭縣科技競賽 APP Inventor 生活應用組範例教學（楊智超老師）</a>、<a href="https://docs.google.com/presentation/d/18uNtt6NH-7n5Fs79L7QEt1RI2f3s_KWj6uGCwM0fdsg/edit" target="_blank" rel="noopener">生活應用組 APP 競賽模擬題簡報</a>。另一組題目：<a href="../">打地鼠助手</a></p>`;
+ <p class="crumb src">參考：<a href="https://www.youtube.com/watch?v=mxEa9Gd8o0w" target="_blank" rel="noopener">11510 宜蘭縣科技競賽 APP Inventor 生活應用組範例教學（楊智超老師）</a>、<a href="https://docs.google.com/presentation/d/18uNtt6NH-7n5Fs79L7QEt1RI2f3s_KWj6uGCwM0fdsg/edit" target="_blank" rel="noopener">生活應用組 APP 競賽模擬題簡報</a>。另一組題目：<a href="../../game/whack-a-mole/">打地鼠助手</a></p>`;
 }
 function finalPage(){
  const box=(t,h)=>`<h3>${t}</h3>`+BL(h,t);
@@ -791,6 +814,7 @@ app.addEventListener('click',async e=>{
 app.addEventListener('change',e=>{if(e.target.id==='chk'){const id=PAGES[st.i].id;markDone(id,e.target.checked);renderNav();if(e.target.checked)toast('完成 '+id+'！')}});
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 $('#recBtn').onclick=openRecord;
+$('#nav').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k)navOpen[d.dataset.k]=d.open},true);
 $('#menuBtn').onclick=()=>$('#nav').classList.toggle('open');
 const applyFlags=()=>{app.classList.toggle('mem',st.mem);app.classList.toggle('noen',!st.en);$('#memBtn').setAttribute('aria-pressed',st.mem);$('#enBtn').setAttribute('aria-pressed',st.en)};
 $('#memBtn').onclick=()=>{st.mem=!st.mem;save();applyFlags();renderPage()};

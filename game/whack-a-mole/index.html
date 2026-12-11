@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打地鼠 App Inventor 助手</title>
+<meta name="claude:search" content="App Inventor 打地鼠（比賽版九宮格）的分段教學助手。依口訣「想、擺、抽、打、停、升」把流程圖規劃、九宮格版面、計時器抽地鼠、點擊計分、倒數結束與九計時器進階版，編成 A1-1 起一頁一個概念的步驟卡，附中文積木示意（加英文對照）、流程圖、時間軸與記憶點。可開成置頂浮動視窗，一邊操作 App Inventor 一邊看。">
+<script src="../../config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 教室工作卡，親切、清楚，一頁只講一件事
+   IDEA: App Inventor 積木工作台＋可撕下來貼在螢幕邊的步驟卡
+   PICTURE: 中文積木示意、流程圖與時間軸；首頁是六站路線與九宮格地鼠
+   COLOUR and TYPE: App Inventor 橄欖綠為主、泥土棕為輔、事件金黃強調；Noto Sans TC
+   LAYOUT: 寬螢幕左目錄右卡片；窄（浮動視窗）目錄收成抽屜 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#16180f);--card:light-dark(#fffdf7,#202318);--ink:light-dark(#22261a,#ecebdf);--mute:light-dark(#646a55,#a9ad97);--line:light-dark(#dcd6c3,#3a3e2e);--g:#7cab2e;--gd:light-dark(#4d7317,#a3d257);--soil:light-dark(#8a5a32,#c89466);--gold:#d39b1e;--soft:light-dark(#eef4df,#2a321b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--gd);color:light-dark(#fff,#16180f);flex-wrap:wrap}
+.top h1{font-size:17px;margin:0;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1 small{font-weight:500;opacity:.85;margin-left:6px;font-size:13px}
+.tb{border:0;border-radius:10px;padding:0 10px;min-height:40px;background:rgba(255,255,255,.2);color:inherit;font-size:14px;font-weight:700;white-space:nowrap}
+.tb[aria-pressed=true]{background:var(--gold);color:#22261a}
+.prog{height:5px;background:rgba(255,255,255,.25);flex-basis:100%;border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+.mid{display:grid;grid-template-columns:280px minmax(0,1fr);overflow:hidden}
+nav{overflow-y:auto;border-right:1px solid var(--line);padding:10px 8px 40px;background:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:2px 4px 10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:20px;min-height:36px;padding:0 11px;font-size:14px;font-weight:700}
+.sA{--sc:light-dark(#6d4fa3,#b39ae6)}.sB{--sc:light-dark(#2563a8,#7fb2ef)}.sC{--sc:light-dark(#0f7d72,#5fd0c2)}.sD{--sc:light-dark(#b83a2e,#f08a7e)}.sE{--sc:light-dark(#b0600a,#f2a64a)}.sF{--sc:light-dark(#4d7317,#a3d257)}.sO,.sZ,.sall{--sc:var(--gd)}
+.chip{border-color:var(--sc,var(--line))}.chip[aria-pressed=true]{background:var(--sc);color:#fff;border-color:transparent}
+.sec{margin:10px 0 2px;padding:4px 8px;font-weight:900;font-size:15px;color:var(--sc,var(--gd));border-left:4px solid var(--sc,transparent)}
+.grp{font-size:13px;color:var(--mute);padding:6px 8px 2px 12px;font-weight:700}
+.it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:7px 8px 7px 16px;border-radius:8px;font-size:14px;min-height:40px}
+.it:hover{background:var(--soft)}
+.tree .tkids{margin-left:13px;padding-left:6px;border-left:2px dotted var(--line)}
+.tree details>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:8px;min-height:40px;padding:4px 8px}
+.tree details>summary::-webkit-details-marker{display:none}
+.tree details>summary:hover{background:var(--soft)}
+.tree .fo::before{content:"📁";font-size:15px}.tree details[open]>summary .fo::before{content:"📂"}
+.tsec{margin:4px 0}.tsec>summary{font-weight:900;font-size:15px;color:var(--sc,var(--gd));border-left:4px solid var(--sc,transparent)}
+.tsec>summary .cnt{margin-left:auto;font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--mute)}
+.tgrp>summary{font-size:13px;color:var(--mute);font-weight:700;min-height:36px}
+.tree .it{padding-left:8px}.tree .it .fi{font-size:13px;opacity:.7}
+
+.it.on{background:var(--soft);box-shadow:inset 4px 0 var(--sc,var(--g));font-weight:700}
+.it .id{font:700 12px/1 ui-monospace,Menlo,monospace;color:var(--sc,var(--soil));min-width:44px}
+.it .ok{margin-left:auto;color:var(--g);font-weight:900}
+main{overflow-y:auto;padding:18px clamp(14px,3vw,36px) 40px}
+.card{max-width:800px;margin:0 auto}
+.crumb{font-size:13px;color:var(--mute);font-weight:700}
+.crumb b{color:var(--sc,var(--soil))}
+.card{border-top:6px solid var(--sc,transparent);padding-top:12px;border-radius:4px}
+.pid{display:inline-block;font:900 15px/1 ui-monospace,Menlo,monospace;background:var(--sc,var(--gold));color:#fff;padding:6px 9px;border-radius:7px;margin-right:8px;vertical-align:4px}
+h2{font-size:clamp(23px,4vw,34px);line-height:1.15;margin:8px 0 10px;font-weight:900;text-wrap:balance}
+.why{font-size:17px;margin:0 0 14px;padding:10px 14px;background:var(--soft);border-radius:10px}
+h3{font-size:15px;margin:18px 0 6px;color:var(--sc,var(--gd))}
+ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 38px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--sc,var(--gd));color:#fff;font-weight:900;font-size:14px;display:grid;place-items:center}
+kbd{font:600 13px/1.4 ui-monospace,Menlo,"Noto Sans TC",monospace;background:var(--card);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.memo{margin:16px 0;padding:12px 14px 12px 50px;border-radius:12px;background:light-dark(#fff4d4,#3a3015);position:relative}
+.memo::before{content:"記";position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:8px;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
+.pit{margin:10px 0;padding:10px 14px;border-left:4px solid #c8553d;background:light-dark(#fbebe6,#3a201a);border-radius:0 10px 10px 0;font-size:15px}
+.vid{margin:10px 0;padding:10px 14px;border-left:4px solid var(--g);background:var(--soft);border-radius:0 10px 10px 0;font-size:15px}
+.done{display:flex;align-items:center;gap:10px;margin:20px 0 0;padding:12px 14px;border:2px dashed var(--line);border-radius:12px;font-weight:700;cursor:pointer;min-height:48px}
+.done input{width:22px;height:22px;accent-color:var(--g)}
+.foot{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line);background:var(--card)}
+.nb{flex:1;border:0;border-radius:12px;min-height:46px;font-weight:900;background:var(--soft);color:var(--ink);padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb.nx{background:var(--gd);color:var(--card)}
+.nb:disabled{opacity:.35;cursor:default}
+#ph{display:none;place-items:center;height:100vh;text-align:center;padding:24px}
+#ph.show{display:grid}
+#toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90%;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.show{opacity:1}
+@media(max-width:760px){
+ .mid{grid-template-columns:minmax(0,1fr);position:relative}
+ nav{position:absolute;inset:0 15% 0 0;z-index:5;transform:translateX(-102%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.25)}
+ nav.open{transform:none}
+ .top h1 small{display:none}
+ main{padding:14px 14px 30px}
+}
+@media(min-width:761px){#menuBtn{display:none}}
+</style>
+<style>
+/* 積木（App Inventor 中文介面配色示意） */
+.blocks{margin:10px 0;padding:14px;border-radius:12px;overflow-x:auto;background:light-dark(#fafaf6,#121410);background-image:radial-gradient(light-dark(#d9d6c8,#2c2f24) 1px,transparent 1px);background-size:16px 16px;border:1px solid var(--line);position:relative;transition:filter .25s}
+.blocks .lab{position:absolute;right:8px;top:4px;font-size:12px;color:var(--mute)}
+.mem .blocks:not(.reveal){filter:blur(7px);cursor:pointer}
+.b{display:block;width:max-content;border-radius:6px;padding:4px 9px;margin:4px 0;color:#fff;font:600 14px/1.75 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.18);white-space:nowrap}
+.b .row{display:flex;align-items:flex-start;gap:6px;margin:3px 0}
+.b .dl{padding:4px 2px 0;min-width:2.2em}
+.b .in{padding:3px 6px;min-height:24px;min-width:60px;border-radius:4px;background:rgba(0,0,0,.14)}
+.ev{background:#c98a14}.ctl{background:#b2862b}
+.var{background:#d0632c}.set{background:#2f7a4b}
+.v{display:inline-block;border-radius:11px;padding:0 8px;margin:1px 2px;color:#fff;border:1px solid rgba(0,0,0,.2);font-weight:600}
+.v.math{background:#3b6fb6}.v.text{background:#b3365b}.v.var{background:#e07a3f}.v.get{background:#4ba36c}.v.logic{background:#6fa33a}
+.nm{font-style:normal;background:rgba(255,255,255,.92);color:#2a2a2a;border-radius:4px;padding:0 5px}
+.en{font-size:11px;font-weight:500;opacity:.8;margin-left:3px;font-family:ui-monospace,Menlo,monospace}
+.noen .en{display:none}
+.hl{outline:3px dashed #ffd83a;outline-offset:2px}
+.more{font-size:13px;color:var(--mute);margin:4px 0 4px 4px;font-weight:700;white-space:nowrap}
+.legend{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.legend span{outline:2px dashed #e0b400;padding:0 4px;border-radius:3px}
+</style>
+<style>
+/* 流程圖、時間軸、九宮格 */
+.fcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:10px 0}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fct{font-weight:900;color:var(--soil);font-size:14px;margin-bottom:6px}
+.fsv{width:100%;height:auto;display:block;max-width:420px;margin:0 auto}
+.fsv.lg{max-width:560px;margin:8px 0}
+.fsv text{font:600 13px "Noto Sans TC",sans-serif;fill:var(--ink)}
+.fsv .fl{font-size:12px;font-weight:900;fill:#c0392b}
+.fsv .fb{font-size:15px;font-weight:900}.fsv .fm{font-size:12px;fill:var(--mute)}
+.fsv .s{stroke-width:1.6}
+.fsv .term{fill:light-dark(#ece4f7,#3a3150);stroke:light-dark(#8a6fb8,#a58fd0)}
+.fsv .proc{fill:light-dark(#fbe3bf,#4a3a1e);stroke:light-dark(#d18f33,#b3843a)}
+.fsv .dec{fill:light-dark(#f6d38e,#6a4f22);stroke:light-dark(#b8862a,#d2a54a)}
+.fsv .io{fill:light-dark(#dcefc4,#2f4219);stroke:light-dark(#6f9a2f,#8fb84f)}
+.fsv .fe{fill:none;stroke:var(--mute);stroke-width:1.6}.fsv .fh{fill:var(--mute)}
+.tlw{overflow-x:auto;margin:10px 0}.tlw .tl{margin:0}
+.tl{width:100%;min-width:560px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+.tl text{font:600 13px "Noto Sans TC",sans-serif;fill:var(--ink)}
+.tl .mu{fill:var(--mute);font-size:12px}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:260px;margin:10px 0}
+.grid9 span{aspect-ratio:1.4;display:grid;place-items:center;background:light-dark(#e8e8e8,#2c2f24);border-radius:6px;font:900 13px ui-monospace,Menlo,monospace;color:var(--mute);position:relative}
+.grid9 span b{font-size:26px;line-height:1}
+.phone{max-width:260px;border:8px solid #222;border-radius:22px;overflow:hidden;background:#fff;color:#222;margin:10px 0}
+.phone .tt{background:#3f51b5;color:#fff;padding:8px 12px;font-weight:700}
+.phone .bar{background:#ffeb3b;text-align:center;padding:4px;font-size:14px;font-weight:700}
+.phone .bar i{font-style:normal;color:#d32f2f}
+.phone .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;background:#fff}
+.phone .g span{background:#ddd;aspect-ratio:1.2;display:grid;place-items:center;font-size:28px;border-radius:3px}
+.phone .st{background:#ffc107;text-align:center;padding:8px;font-weight:700;margin:0 6px 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+.tbl th{font-size:13px;color:var(--mute)}
+.tbl td:first-child{font-weight:900;color:var(--soil);white-space:nowrap}
+.cp{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.btn{border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--gd);color:var(--card);font-weight:900}
+.imgs{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0}
+.imgs figure{margin:0;text-align:center;font-size:13px}
+.imgs img{width:110px;height:110px;border-radius:12px;display:block;margin-bottom:6px;background:var(--soft)}
+.check{list-style:none;padding:0;margin:6px 0}
+.check li{padding:4px 0 4px 28px;position:relative}
+.check li::before{content:"☐";position:absolute;left:4px;color:var(--gd);font-weight:900}
+</style>
+<style>
+/* 首頁、複習 */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px;align-items:center}
+.road{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0}
+.stn{border:0;border-radius:14px;padding:10px 2px;text-align:center;background:var(--card);border-bottom:5px solid var(--sc);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.stn b{display:block;font-size:28px;line-height:1.1;font-weight:900;color:var(--sc)}
+.stn .lt{color:var(--sc)!important}
+.stn small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.stn .lt{font:900 13px ui-monospace,Menlo,monospace;color:var(--soil)}
+.whens{display:grid;gap:8px;margin:10px 0}
+.when{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-radius:12px;border:1px solid var(--line)}
+.when .n{width:34px;height:34px;border-radius:50%;background:var(--gold);color:#22261a;font-weight:900;display:grid;place-items:center}
+.when em{font-style:normal;font-weight:900;color:#c98a14}
+.qa{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0;min-height:48px}
+.qa .a{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--gd);font-weight:700}
+.qa.open .a{display:block}
+.qa .q::before{content:"Q ";font-weight:900;color:var(--soil)}
+.src a{color:var(--gd);font-weight:700}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}.hero .phone{display:none}.road{grid-template-columns:repeat(3,minmax(0,1fr))}.stn b{font-size:24px}}
+.rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.rsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.rsum b{display:block;font-size:clamp(24px,5vw,34px);line-height:1.1;color:var(--gd)}.rsum small{font-size:13px;color:var(--mute);font-weight:700}
+.rb{display:grid;grid-template-columns:4.2em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:6px 0;font-weight:700}
+.rk{color:var(--sc)}.rt{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.rt i{display:block;height:100%;background:var(--sc);border-radius:7px}.rp{text-align:right;font-variant-numeric:tabular-nums}
+.rid{color:var(--sc)}.fast{display:inline-block;background:#c8553d;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:900}
+.rtbl td:first-child{white-space:nowrap}.rtbl td:nth-child(3),.rtbl td:nth-child(4){white-space:nowrap;font-size:14px}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.gbox p{margin:4px 0}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.simbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--sc,var(--gd));background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;margin:0 0 16px;font-weight:700}
+.simbtn .ic{font-size:30px;line-height:1}
+.simbtn b{display:block;color:var(--sc,var(--gd));font-size:17px}
+.simbtn small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.simbtn:hover{background:var(--soft)}
+#simov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;padding:12px}
+#simov.show{display:block}
+#simov iframe{width:100%;height:100%;border:0;border-radius:12px;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+@media (max-width:600px){#simov{padding:0}#simov iframe{border-radius:0}}
+.scroll{overflow-x:auto}
+.clsrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.clsrow label{font-weight:900}.clsrow input.seat{width:4.5em}
+.clsrow input{font:inherit;font-size:16px;width:8em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+</style>
+
+<div id="ph"><div><p style="font-size:44px;margin:0">📌</p><h2>助手已經浮到最上層了</h2><p>切換到 App Inventor 分頁操作即可。<br>關掉浮動視窗，助手會回到這裡。</p></div></div>
+
+<div id="app">
+ <header class="top">
+  <button class="tb" id="menuBtn" aria-label="目錄">☰ 目錄</button>
+  <h1>打地鼠助手<small>App Inventor 比賽版・想擺抽打停升</small></h1>
+  <button class="tb" id="enBtn" aria-pressed="true" title="積木旁顯示英文介面對照">英</button>
+  <button class="tb" id="recBtn" title="我的學習紀錄">紀錄</button>
+  <button class="tb" id="memBtn" aria-pressed="false" title="先遮住積木，自己回想後再看">記憶</button>
+  <button class="tb" id="floatBtn" title="開成置頂浮動視窗">📌 浮動</button>
+  <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+ </header>
+ <div class="mid">
+  <nav id="nav" aria-label="課程目錄"></nav>
+  <main id="main"><div class="card" id="card"></div></main>
+ </div>
+ <footer class="foot">
+  <button class="nb" id="prev">← 上一頁</button>
+  <button class="nb nx" id="next">下一頁 →</button>
+ </footer>
+ <div id="toast" role="status"></div>
+ <div id="simov" role="dialog" aria-label="App Inventor 模擬器"></div>
+</div>
+
+<script>
+{
+/* ---------- 積木小工具（中文介面，附英文） ---------- */
+const en=t=>`<small class="en">${t}</small>`;
+const v=(c,t)=>`<span class="v ${c}">${t}</span>`;
+const num=n=>v('math',n), txt=s=>v('text',`“${s}”`);
+const gv=n=>v('var',`取得${en('get')} <i class="nm">全域 ${n}</i>`);
+const cg=(c,p,pe)=>v('get',`<i class="nm">${c}</i> . <i class="nm">${p}</i>${en(pe)}`);
+const op=(a,o,b)=>v('math',`${a} ${o} ${b}`);
+const rnd=(a,b)=>v('math',`從 ${a} 到 ${b} 之間的隨機整數${en('random integer')}`);
+const T=v('logic','真'+en('true')),F=v('logic','假'+en('false'));
+const row=(l,b)=>`<div class="row"><span class="dl">${l}</span><div class="in">${b||''}</div></div>`;
+const ev=(comp,ez,ee,body,c='')=>`<div class="b ev ${c}"><div class="h">當 <i class="nm">${comp}</i> .${ez}${en('when .'+ee)}</div>${row('執行',body)}</div>`;
+const ifb=(cond,then,els,c='')=>`<div class="b ctl ${c}"><div class="h">如果${en('if')} ${cond}</div>${row('則',then)}${els!==undefined?row('否則',els):''}</div>`;
+const init=(n,val,c='')=>`<div class="b var ${c}">初始化全域變數${en('initialize global')} <i class="nm">${n}</i> 為 ${val}</div>`;
+const setg=(n,val,c='')=>`<div class="b var ${c}">設置${en('set')} <i class="nm">全域 ${n}</i> 為 ${val}</div>`;
+const set=(comp,p,pe,val,c='')=>`<div class="b set ${c}">設 <i class="nm">${comp}</i> . <i class="nm">${p}</i>${en('set .'+pe)} 為 ${val}</div>`;
+const more=t=>`<div class="more">⋯ ${t}</div>`;
+const H='hl';
+const BL=(html,lab='積木示意')=>`<div class="blocks"><span class="lab">${lab}</span>${html}</div>`;
+
+/* 常用組合：基本版 */
+const M='按鈕_地鼠';
+const txtSet=(n,val,c)=>set(M+n,'文字','Text',val,c);
+const enSet=(n,val,c)=>set(M+n,'啟用','Enabled',val,c);
+const allHole=c=>txtSet(1,gv('地洞'),c)+txtSet(2,gv('地洞'),c)+more(`${M}3 到 ${M}9 同樣設為 取得 全域 地洞（共 9 塊）`);
+const pickIf=(n,c)=>ifb(op(gv('顯示地鼠號碼'),'=',num(n)),txtSet(n,gv('地鼠')),undefined,c);
+const allPick=c=>pickIf(1,c)+pickIf(2,c)+more('號碼 3 到 9 同樣各一個「如果」（共 9 個）');
+const allOn=c=>enSet(1,T,c)+enSet(2,T,c)+more(`${M}3 到 ${M}9 的 啟用 都設為 真（共 9 塊）`);
+const clickBody=(n,c1,c2,c3)=>ifb(op(gv('遊戲狀態'),'=',num(1)),
+  ifb(op(gv('顯示地鼠號碼'),'=',num(n)),
+   setg('分數',op(gv('分數'),'+',num(1)),c2)+set('標籤_分數','文字','Text',gv('分數'),c2)+enSet(n,F,c3),undefined,c1),undefined,c1);
+const GT='計時器_遊戲時間',PT='計時器_抽地鼠';
+const startBody=(c,c2)=>setg('遊戲狀態',num(1),c)+set(GT,'啟用計時','TimerEnabled',T,c)+set('按鈕_START','啟用','Enabled',F,c)+set(PT,'啟用計時','TimerEnabled',T,c)
+  +(c2!==undefined?setg('遊戲時間',num(30),c2)+setg('分數',num(0),c2)+set('標籤_時間','文字','Text',gv('遊戲時間'),c2)+set('標籤_分數','文字','Text',gv('分數'),c2):'');
+const tick=c=>setg('遊戲時間',op(gv('遊戲時間'),'−',num(1)),c)+set('標籤_時間','文字','Text',gv('遊戲時間'),c);
+const endIf=c=>ifb(op(gv('遊戲時間'),'≤',num(0)),set(GT,'啟用計時','TimerEnabled',F)+setg('遊戲狀態',num(0))+set('按鈕_START','啟用','Enabled',T),undefined,c);
+
+/* 進階版 V2 */
+const B='按鈕';
+const imgEq=(n,f)=>op(cg(B+n,'圖像','Image'),'=',txt(f));
+const imgSet=(n,f,c)=>set(B+n,'圖像','Image',txt(f),c);
+const t1a=c=>ifb(op(gv('地鼠時間1'),'=',num(0)),setg('地鼠時間1',rnd(num(1),num(3))),setg('地鼠時間1',op(gv('地鼠時間1'),'−',num(1)))+(c==='part2'?ifb(op(gv('地鼠時間1'),'=',num(0)),ifb(imgEq(1,'hole.png'),imgSet(1,'mole.png'),imgSet(1,'hole.png')),undefined,H):''),c==='part2'?'':c);
+
+/* ---------- 流程圖與時間軸 ---------- */
+/* 標準符號（ISO 5807）：term 起止＝膠囊、proc 處理＝長方形、io 輸入輸出＝平行四邊形、dec 判斷＝菱形 */
+let FCN=0;
+const uw=ch=>/[\x00-\x7f]/.test(ch)?0.55:1;
+function wrap(s,max){const toks=s.match(/[A-Za-z0-9_.\-]+|\s+|./gu)||[];const out=[];let cur='',w=0;for(const t of toks){const tw=[...t].reduce((a,c)=>a+uw(c),0);if(w+tw>max&&cur.trim()){out.push(cur.trim());cur='';w=0;if(/^\s+$/.test(t))continue}cur+=t;w+=tw}if(cur.trim())out.push(cur.trim());return out}
+const NH=(t,l)=>t==='dec'?Math.max(66,l*16+40):Math.max(34,l*16+16);
+function shape(t,x,y,w,h,lines){
+ let s;
+ if(t==='term')s=`<rect class="s term" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}"/>`;
+ else if(t==='io')s=`<polygon class="s io" points="${x+12},${y} ${x+w},${y} ${x+w-12},${y+h} ${x},${y+h}"/>`;
+ else if(t==='dec')s=`<polygon class="s dec" points="${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}"/>`;
+ else s=`<rect class="s proc" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`;
+ const y0=y+h/2-(lines.length-1)*8+5;
+ return s+lines.map((l,i)=>`<text x="${x+w/2}" y="${y0+i*16}" text-anchor="middle">${l}</text>`).join('');
+}
+function flow(title,nodes){
+ const id='fa'+(++FCN),CX=120,MW=200,R=CX+MW/2,SX=252,SW=120;
+ let y=12,lane=0,g='',prev=null;const pos={};
+ const ar=d=>`<path d="${d}" class="fe" marker-end="url(#${id})"/>`;
+ const lab=(x,yy,t,a='start')=>`<text x="${x}" y="${yy}" class="fl" text-anchor="${a}">${t}</text>`;
+ nodes.forEach(n=>{
+  const lines=wrap(n.x,n.t==='dec'?8.5:12.5),h=NH(n.t,lines.length);
+  const sd=n.side&&n.side.nodes?n.side.nodes.map(m=>{const l=wrap(m.x,7.4);return{...m,l,h:NH(m.t,l.length)}}):null;
+  if(sd&&lane)y=Math.max(y,lane+16-h/2+sd[0].h/2);
+  if(prev){g+=ar(`M${CX} ${prev.b} V${y-1}`);if(prev.t==='dec')g+=lab(CX+6,prev.b+14,prev.down||'是')}
+  g+=shape(n.t,CX-MW/2,y,MW,h,lines);
+  if(n.id)pos[n.id]={y,h};
+  const cy=y+h/2;
+  if(n.side&&n.side.to){const tg=pos[n.side.to],lx=R+18;g+=ar(`M${R} ${cy} H${lx} V${tg.y+tg.h/2} H${R+2}`);g+=lab(R+4,cy-6,n.side.label||'否')}
+  if(sd){let sy=cy-sd[0].h/2;g+=ar(`M${R} ${cy} H${SX-1}`);g+=lab(R+8,cy-6,n.side.label||'否');
+   sd.forEach((m,k)=>{if(k)g+=ar(`M${SX+SW/2} ${lane} V${sy-1}`);g+=shape(m.t,SX,sy,SW,m.h,m.l);lane=sy+m.h;sy+=m.h+20});}
+  prev={b:y+h,t:n.t,down:n.down};y+=h+28;
+ });
+ const H=Math.max(y-14,lane+12);
+ return `<div class="fc"><div class="fct">${title}</div><svg class="fsv" viewBox="0 0 380 ${H}" role="img" aria-label="${title}"><defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="fh"/></marker></defs>${g}</svg></div>`;
+}
+const LEGEND=(()=>{const it=[['term','起止','開始、結束'],['proc','處理','做一件事'],['dec','判斷','問問題'],['io','輸入／輸出','資料進出']];let s='<svg class="fsv lg" viewBox="0 0 480 130" role="img" aria-label="四種流程圖符號">';it.forEach(([t,n,d],i)=>{const x=10+i*118;s+=shape(t,x,14,100,t==='dec'?58:42,[])+`<text x="${x+50}" y="96" text-anchor="middle" class="fb">${n}</text><text x="${x+50}" y="116" text-anchor="middle" class="fm">${d}</text>`});return s+'</svg>'})();
+const FC_ALL=flow('整體流程：遊戲從頭到尾（有迴圈）',[{t:'term',x:'App 打開'},{t:'io',x:'九格顯示地洞，時間顯示 30'},{t:'io',x:'玩家按下「開始」'},{t:'proc',x:'遊戲狀態 = 1，打開兩個計時器'},{id:'L',t:'proc',x:'每秒：抽一隻地鼠，打中就加分'},{t:'proc',x:'遊戲時間 減 1'},{t:'dec',x:'遊戲時間 ≤ 0？',side:{label:'否',to:'L'}},{t:'proc',x:'關計時器，遊戲狀態 = 0'},{t:'term',x:'遊戲結束'}]);
+const FC_START=flow('流程 ① 按下開始',[{t:'term',x:'按鈕_START 被點選'},{t:'proc',x:'遊戲狀態 = 1'},{t:'proc',x:'打開 計時器_遊戲時間、計時器_抽地鼠'},{t:'proc',x:'按鈕_START 啟用 = 假'},{t:'proc',x:'歸零：遊戲時間 = 30、分數 = 0'},{t:'io',x:'標籤顯示時間和分數'},{t:'term',x:'結束'}]);
+const FC_GAME=flow('流程 ② 遊戲計時器（每 1 秒跑一次）',[{t:'term',x:'計時器_遊戲時間 響'},{t:'proc',x:'遊戲時間 減 1'},{t:'io',x:'標籤_時間 顯示遊戲時間'},{t:'dec',x:'遊戲時間 ≤ 0？',side:{label:'否',nodes:[{t:'term',x:'結束，等下一秒'}]}},{t:'proc',x:'關掉 計時器_遊戲時間'},{t:'proc',x:'遊戲狀態 = 0'},{t:'proc',x:'按鈕_START 啟用 = 真'},{t:'term',x:'結束'}]);
+const FC_PICK=flow('流程 ③ 抽地鼠計時器（每 1 秒跑一次）',[{t:'term',x:'計時器_抽地鼠 響'},{t:'io',x:'九個按鈕都顯示地洞'},{t:'dec',x:'遊戲狀態 = 1？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'proc',x:'顯示地鼠號碼 = 隨機 1～9'},{t:'io',x:'那個號碼的按鈕顯示地鼠'},{t:'proc',x:'九個按鈕 啟用 = 真'},{t:'term',x:'結束'}]);
+const FC_HIT=flow('流程 ④ 地鼠按鈕被點擊',[{t:'term',x:'按鈕_地鼠N 被點選'},{t:'dec',x:'遊戲狀態 = 1？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'dec',x:'顯示地鼠號碼 = N？',side:{label:'否',nodes:[{t:'term',x:'結束（打到空洞）'}]}},{t:'proc',x:'分數 加 1'},{t:'io',x:'標籤_分數 顯示分數'},{t:'proc',x:'按鈕_地鼠N 啟用 = 假'},{t:'term',x:'結束'}]);
+const FC_V2=flow('V2 流程：計時器N（每 1 秒跑一次）',[{t:'term',x:'計時器N 響'},{t:'dec',x:'地鼠時間N = 0？',down:'否',side:{label:'是',nodes:[{t:'proc',x:'地鼠時間N = 隨機 1～3'},{t:'term',x:'結束'}]}},{t:'proc',x:'地鼠時間N 減 1'},{t:'dec',x:'地鼠時間N = 0？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'dec',x:'按鈕N 是 hole.png？',side:{label:'否',nodes:[{t:'io',x:'按鈕N 換成 hole.png'},{t:'term',x:'結束'}]}},{t:'io',x:'按鈕N 換成 mole.png'},{t:'term',x:'結束'}])
+ +flow('V2 流程：按鈕N 被點擊',[{t:'term',x:'按鈕N 被點選'},{t:'dec',x:'圖像是 mole.png？',side:{label:'否',nodes:[{t:'term',x:'結束'}]}},{t:'proc',x:'分數 加 1'},{t:'io',x:'標籤_計分 顯示分數'},{t:'io',x:'按鈕N 換回 hole.png'},{t:'proc',x:'地鼠時間N = 0'},{t:'term',x:'結束'}]);
+const TL_BASIC=(()=>{let s='<svg class="tl" viewBox="0 0 640 170" role="img" aria-label="基本版時間軸：每秒抽一個號碼，只出現一隻地鼠">';s+='<line x1="40" y1="130" x2="620" y2="130" stroke="currentColor" stroke-width="2"/><text x="40" y="22">基本版：每 1 秒抽一次，一次只有一隻</text>';[5,2,8,1,7,4].forEach((n,i)=>{const x=80+i*90;s+=`<path d="M${x-30} 130 H${x} V70 H${x+40} V130" fill="none" stroke="#c98a14" stroke-width="3"/><rect x="${x-6}" y="40" width="52" height="24" rx="6" fill="#4d7317"/><text x="${x+20}" y="57" text-anchor="middle" fill="#fff" style="fill:#fff">${n} 號</text><text x="${x}" y="152" text-anchor="middle" class="mu">${i+1}秒</text>`});return s+'</svg>'})();
+const TL_V2=(()=>{const rows=[['洞1',[[2,5],[6,8]]],['洞2',[[1,2],[5,7]]],['洞3',[[3,4],[6,8]]]];let s='<svg class="tl" viewBox="0 0 640 230" role="img" aria-label="V2 時間軸：三個洞各自隨機 1 到 3 秒出現或隱藏，地鼠可以同時出現">';s+='<text x="20" y="22">V2：每個洞自己倒數 1～3 秒，地鼠可以同時出現</text>';const X=t=>80+t*66;rows.forEach(([nm,seg],r)=>{const y0=80+r*55;s+=`<text x="20" y="${y0}">${nm}</text>`;let d=`M${X(0)} ${y0}`;seg.forEach(([a,b])=>{d+=` H${X(a)} V${y0-26} H${X(b)} V${y0}`});d+=` H${X(8)}`;s+=`<path d="${d}" fill="none" stroke="#c98a14" stroke-width="3"/>`});s+=`<rect x="${X(6)}" y="40" width="${X(7)-X(6)}" height="160" fill="#7cab2e" opacity=".18"/><text x="${X(6)+33}" y="212" text-anchor="middle" class="mu">三隻同時出現</text>`;for(let t=0;t<=8;t++)s+=`<text x="${X(t)}" y="226" text-anchor="middle" class="mu">${t}s</text>`;return s+'</svg>'})();
+const PHONE=(mole=5)=>`<div class="phone" aria-label="完成畫面示意"><div class="tt">打地鼠</div><div class="bar">時間：<i>30</i>　分數：<i>0</i></div><div class="g">${[1,2,3,4,5,6,7,8,9].map(i=>`<span>${i===mole?'🐭':'🕳️'}</span>`).join('')}</div><div class="st">開始</div></div>`;
+const GRID9=`<div class="grid9">${[1,2,3,4,5,6,7,8,9].map(i=>`<span>${i}</span>`).join('')}</div>`;
+
+/* ---------- 章節 ---------- */
+const SEC={O:'開始',A:'想｜先畫流程圖',B:'擺｜擺九宮格',C:'抽｜每秒抽地鼠',D:'打｜打中加分',E:'停｜開始與倒數',F:'升｜進階 V2',Z:'結業'};
+const GRP={A0:'A0 流程圖符號',A1:'A1 規則拆解',A2:'A2 流程圖與時間軸',B1:'B1 專案與資訊列',B2:'B2 九宮格',B3:'B3 開始按鈕與計時器',C1:'C1 準備格子（變數）',C2:'C2 抽地鼠計時器',D1:'D1 按鈕被點選',E1:'E1 開始按鈕',E2:'E2 遊戲倒數',E3:'E3 測試',F1:'F1 換成圖片',F2:'F2 九個計時器',F3:'F3 開始、點擊、結束'};
+
+/* ---------- 頁面內容 ---------- */
+/* 有動態示範（sim.html）的頁面 */
+const SIMP=new Set(['B1-1','B1-2','B2-1','B2-2','B3-1','B3-2','C1-1','C1-2','C2-1','C2-2','C2-3','C2-4','D1-1','D1-2','D1-3','D1-4','E1-1','E1-2','E2-1','E2-2','F1-1','F2-1','F2-2','F2-3','F2-4','F3-1','F3-2','F3-3']);
+const PAGES=[
+{id:'總覽',g:'O',s:'O',type:'overview'},
+
+/* A 想 */
+{id:'A0-1',g:'A0',s:'A',title:'流程圖的四種符號',why:'流程圖有標準符號（ISO 5807）。形狀本身就有意思，看到形狀就知道這一步在做什麼。',
+ extra:LEGEND+`<table class="tbl"><thead><tr><th>符號</th><th>意思</th><th>打地鼠的例子</th></tr></thead><tbody>
+ <tr><td>膠囊　起止</td><td>流程的開始和結束，頭尾各一個</td><td>按鈕_START 被點選、結束</td></tr>
+ <tr><td>長方形　處理</td><td>做一件事：計算、設定</td><td>分數 加 1、遊戲狀態 = 1</td></tr>
+ <tr><td>菱形　判斷</td><td>問一個是非題，一定有「是」「否」兩個出口</td><td>遊戲時間 ≤ 0？</td></tr>
+ <tr><td>平行四邊形　輸入／輸出</td><td>資料進來或出去：玩家操作、畫面顯示</td><td>玩家按開始、標籤顯示分數</td></tr>
+ <tr><td>箭頭　流程線</td><td>下一步往哪走；往回的線＝迴圈</td><td>否 → 回到「每秒」</td></tr></tbody></table>`,
+ steps:['先認形狀：膠囊、長方形、菱形、平行四邊形。','讀流程圖時，順著箭頭走；遇到菱形，依答案選「是」或「否」那條線。'],
+ memo:'口訣：<b>膠囊頭尾、方盒做事、菱形發問、斜框進出</b>。菱形一定有兩個出口。',
+ pit:'判斷不要畫成六角形。六角形在標準裡是「準備」（例如初始化、迴圈設定），不是問問題。'},
+{id:'A1-1',g:'A1',s:'A',title:'遊戲規則一句一句拆開',why:'寫程式前先把規則講清楚。每一條規則，等一下都會變成一段程式。',
+ extra:PHONE(5),
+ steps:['畫面有 <b>3×3 九個洞</b>，上方顯示「時間」和「分數」，下方一個「開始」按鈕。','按下 <b>開始</b>：遊戲時間從 30 秒倒數。','<b>每 1 秒</b>，九個洞裡隨機一個冒出地鼠，其他都是地洞。','點到地鼠 <b>分數 +1</b>；同一隻連點只算一次；點到空洞不加分。','時間到 0 就停止，開始按鈕可以再按一次重玩。'],
+ memo:'規則 → 程式：<b>開始</b>一段、<b>每秒倒數</b>一段、<b>每秒抽地鼠</b>一段、<b>點擊</b>一段，共四段。'},
+{id:'A1-2',g:'A1',s:'A',title:'需要哪些「格子」（變數）',why:'會改變、要被記住的東西就需要一個格子。先列表，寫程式時才不會亂取名字。',
+ extra:`<table class="tbl"><thead><tr><th>變數名稱</th><th>一開始</th><th>用途</th></tr></thead><tbody>
+ <tr><td>遊戲狀態</td><td>0</td><td>0＝沒在玩、1＝遊戲中。點擊和抽地鼠都要先問它</td></tr>
+ <tr><td>地鼠</td><td>🐭</td><td>地鼠的樣子（文字 emoji）</td></tr>
+ <tr><td>地洞</td><td>🕳️</td><td>地洞的樣子</td></tr>
+ <tr><td>遊戲時間</td><td>30</td><td>剩幾秒</td></tr>
+ <tr><td>顯示地鼠號碼</td><td>0</td><td>這一秒地鼠在幾號洞（1～9）</td></tr>
+ <tr><td>分數</td><td>0</td><td>打中幾隻</td></tr></tbody></table>`,
+ steps:['把這張表抄在紙上或白板上。','對照九宮格編號：左上 1、右下 9，一排一排數。'],
+ memo:'<b>遊戲狀態</b>是總開關，<b>顯示地鼠號碼</b>是答案。點擊時只要問「開關有開嗎？」「我是答案嗎？」'},
+{id:'A2-1',g:'A2',s:'A',title:'整體流程：看見迴圈',why:'先看整個遊戲從打開到結束的大流程。「每秒重複」的地方，用一條「否」的線畫回上面，就是迴圈。',
+ extra:`<div class="fcs">${FC_ALL}</div>`,
+ steps:['從上往下讀：打開 → 顯示 → 玩家按開始 → 遊戲中每秒重複。','菱形「遊戲時間 ≤ 0？」答<b>否</b>，線往右再往上，回到「每秒」那一步，這就是迴圈。','答<b>是</b>才往下走到結束。'],
+ memo:'<b>迴圈＝判斷的「否」畫回上面</b>。看到往上的線，就知道這裡會一直重複。'},
+{id:'A2-2',g:'A2',s:'A',title:'流程圖：開始與倒數',why:'把大流程拆開：按下開始做什麼？遊戲計時器每響一次做什麼？',
+ extra:`<div class="fcs">${FC_START}${FC_GAME}</div>`,
+ steps:['② 計時器每響一次，就從起點跑到終點一次；「每 1 秒」寫在起點，所以不用畫回去的線。','菱形答「否」往右走到「結束，等下一秒」；答「是」往下關掉遊戲。','平行四邊形是「顯示在標籤」：資料輸出到畫面。'],
+ memo:'開始＝<b>開狀態、開計時、關按鈕</b>；結束＝<b>關計時、關狀態、開按鈕</b>，剛好相反。',
+ vid:'參考影片一開頭用 draw.io 畫了同樣的流程圖。'},
+{id:'A2-3',g:'A2',s:'A',title:'流程圖：抽地鼠與點擊',why:'這兩段是遊戲的心臟：每秒抽一個號碼，點擊時檢查號碼對不對。',
+ extra:`<div class="fcs">${FC_PICK}${FC_HIT}</div>`,
+ steps:['③ 每一秒都先「全部顯示地洞」，再讓抽到的那格顯示地鼠。','④ 兩個菱形連著問，兩個都答「是」才加分；任何一個「否」就往右結束。'],
+ memo:'抽地鼠口訣：<b>全洞 → 抽號 → 冒出 → 全開</b>。點擊口訣：<b>問開關、問號碼、加分、關按鈕</b>。'},
+{id:'A2-4',g:'A2',s:'A',title:'時間軸：每秒只有一隻',why:'把時間畫成一條線，就看得出基本版的限制：同一時間只會有一隻地鼠。',
+ extra:'<div class="tlw">'+TL_BASIC+'</div>',
+ steps:['每過 1 秒，抽地鼠計時器就抽一次新號碼。','上一秒的地鼠會被「全部變回地洞」蓋掉。'],
+ memo:'基本版概念簡單；想要<b>好幾隻同時出現</b>，要到 F 站的 V2 讓每個洞有自己的計時器。'},
+{id:'A-複習',g:'R',s:'A',type:'quiz',title:'A 小複習：先想清楚',qa:[
+ ['流程圖的菱形代表什麼？它有幾個出口？','判斷（問是非題），一定有「是」「否」兩個出口。'],
+ ['「標籤顯示分數」要用哪個符號？為什麼？','平行四邊形（輸入／輸出），因為是把資料輸出到畫面。'],
+ ['這個遊戲的程式分成哪四段？','開始按鈕、遊戲計時器（倒數）、抽地鼠計時器、地鼠按鈕被點擊。'],
+ ['遊戲狀態 0 和 1 各代表什麼？','0＝沒在玩，1＝遊戲中。'],
+ ['抽地鼠的四字口訣？','全洞 → 抽號 → 冒出 → 全開。'],
+ ['點到地鼠要通過哪兩個檢查？','遊戲狀態 = 1，而且 顯示地鼠號碼 = 自己的號碼。']]},
+
+/* B 擺 */
+{id:'B1-1',g:'B1',s:'B',title:'新專案與 Screen1',why:'建立專案，設定標題和置中，九宮格才會排在畫面中間。',
+ steps:['到 <b>ai2.appinventor.mit.edu</b> 登入。右上角語言可選 <kbd>中文 (繁體)</kbd>。','<kbd>專案</kbd> → <kbd>新增專案</kbd>，名稱 <kbd>WhackAMole</kbd>。','點 <kbd>Screen1</kbd>：<kbd>標題 Title</kbd> 改「打地鼠」，<kbd>水平對齊 AlignHorizontal</kbd> 選 <kbd>居中 Center</kbd>。'],
+ memo:'專案名稱只能用<b>英文、數字、底線</b>；畫面上的文字才可以用中文。'},
+{id:'B1-2',g:'B1',s:'B',title:'上方資訊列：時間與分數',why:'四個標籤排成一列：「時間：」「30」「分數：」「0」。數字那兩個會被程式改，所以要改名。',
+ steps:['<kbd>介面配置 Layout</kbd> → 拖 <kbd>水平配置 HorizontalArrangement</kbd>，<kbd>寬度</kbd> 填滿、<kbd>水平對齊</kbd> 居中、<kbd>背景顏色</kbd> 黃色。','<kbd>使用者介面</kbd> → 拖 4 個 <kbd>標籤 Label</kbd> 進去。','文字依序：「時間：」「30」「　分數：」「0」。','第 2 個改名 <kbd>標籤_時間</kbd>，第 4 個改名 <kbd>標籤_分數</kbd>（數字可設紅色）。'],
+ memo:'<b>只有會變的才改名</b>：標籤_時間、標籤_分數。「時間：」「分數：」不會變，保持標籤1、標籤2 就好。'},
+{id:'B2-1',g:'B2',s:'B',title:'三排水平配置',why:'App Inventor 沒有「格子」元件，用三個水平配置疊起來，就是 3×3。',
+ extra:GRID9,
+ steps:['拖 3 個 <kbd>水平配置</kbd>，放在資訊列下面。','三個的 <kbd>寬度</kbd> 都設 <kbd>填滿 Fill parent</kbd>。'],
+ memo:'<b>三排 × 每排三個 = 九宮格</b>。編號一排一排數：第一排 1 2 3、第二排 4 5 6、第三排 7 8 9。'},
+{id:'B2-2',g:'B2',s:'B',title:'放九個按鈕並改名',why:'每個洞就是一個按鈕：可以顯示 🕳️／🐭，也可以被點。',
+ steps:['每排拖 3 個 <kbd>按鈕 Button</kbd>，共 9 個。','依序改名 <kbd>按鈕_地鼠1</kbd> ～ <kbd>按鈕_地鼠9</kbd>（一定照九宮格順序）。','9 個按鈕：<kbd>寬度</kbd> 填滿、<kbd>高度</kbd> 100 像素、<kbd>字體大小</kbd> 40、<kbd>文字</kbd> 貼上 🕳️。','小技巧：按住 Ctrl（Mac 用 Cmd）點多個按鈕，可以一次改屬性。'],
+ memo:'名字結尾的數字 = 九宮格位置。<b>名字錯一個，抽到那號就不會冒出地鼠。</b>',pit:'改名時打成「按鈕_地鼠 1」（有空白）或順序排錯，是最常見的錯誤。'},
+{id:'B2-3',g:'B2',s:'B',type:'emoji',title:'地鼠與地洞的 emoji',why:'用 emoji 當文字最快，不用找圖片。等一下變數「地鼠」「地洞」就存這兩個字。',
+ steps:['按下面的按鈕複製 emoji（影片從 emojidb.org 複製）。','貼到按鈕的 <kbd>文字</kbd> 欄位，或之後貼到變數裡。'],
+ memo:'電腦上的 <b>模擬器可能顯示成方框 ☒</b>，是字型不支援，手機上會正常。介意的話可用 F 站的圖片版。'},
+{id:'B3-1',g:'B3',s:'B',title:'開始按鈕',why:'遊戲不是一打開就開始，要按「開始」才啟動。',
+ steps:['拖一個 <kbd>按鈕</kbd> 到九宮格下面。','改名 <kbd>按鈕_START</kbd>，<kbd>文字</kbd>「開始」，<kbd>寬度</kbd> 填滿，<kbd>背景顏色</kbd> 橙色或黃色。'],
+ memo:'按鈕_START 會被<b>關掉又打開</b>：遊戲中關掉（不能連按），結束時打開。'},
+{id:'B3-2',g:'B3',s:'B',title:'兩個計時器（先不要啟用）',why:'一個管倒數，一個管抽地鼠。一開始都要關著，等按開始才打開。',
+ steps:['<kbd>感測器 Sensors</kbd> → 拖 2 個 <kbd>計時器 Clock</kbd>（會在畫面下方「非可視元件」）。','改名 <kbd>計時器_遊戲時間</kbd> 和 <kbd>計時器_抽地鼠</kbd>。','兩個的 <kbd>計時間隔 TimerInterval</kbd> 都是 <kbd>1000</kbd>。','兩個的 <kbd>啟用計時 TimerEnabled</kbd> <b>取消勾選</b>。'],
+ memo:'<b>1000 毫秒 = 1 秒</b>。忘了取消勾選，App 一打開就會自己倒數。',
+ vid:'影片裡抽地鼠的計時器叫「計時器2」。這裡改成「計時器_抽地鼠」，看名字就知道用途。'},
+{id:'B-複習',g:'R',s:'B',type:'quiz',title:'B 小複習：畫面擺好了嗎',qa:[
+ ['九宮格用什麼元件排出來？','三個水平配置，每個裡面三個按鈕。'],
+ ['哪些元件一定要改名？','標籤_時間、標籤_分數、按鈕_地鼠1～9、按鈕_START、計時器_遊戲時間、計時器_抽地鼠。'],
+ ['為什麼兩個計時器的「啟用計時」要取消勾選？','要等按下開始才開始計時。'],
+ ['按鈕_地鼠5 在九宮格的哪裡？','正中間（第二排第二個）。']]},
+
+/* C 抽 */
+{id:'C1-1',g:'C1',s:'C',title:'建立六個全域變數',why:'照 A1-2 的表，把六個格子做出來。',
+ steps:['右上角切到 <kbd>程式設計 Blocks</kbd>。','<kbd>內建方塊 → 變數</kbd> 拖 <kbd>初始化全域變數</kbd>，共 6 個，照表取名。','數字從 <kbd>數學</kbd> 拿，emoji 用 <kbd>文本</kbd> 的空白字串 “ ” 再貼上。'],
+ blocks:init('遊戲狀態',num(0),H)+init('地鼠',txt('🐭'),H)+init('地洞',txt('🕳️'),H)+init('遊戲時間',num(30),H)+init('顯示地鼠號碼',num(0),H)+init('分數',num(0),H),
+ memo:'變數名稱可以用中文，但<b>前後要一致</b>，「地鼠號碼」和「顯示地鼠號碼」會被當成兩個不同的格子。'},
+{id:'C1-2',g:'C1',s:'C',title:'App 打開時：全部變地洞',why:'Screen1 初始化＝App 剛打開的那一刻。先把九格都變地洞、時間顯示 30。',
+ steps:['點 <kbd>Screen1</kbd> → 拖 <kbd>當 Screen1.初始化</kbd>。','點 <kbd>按鈕_地鼠1</kbd> → 拖 <kbd>設 按鈕_地鼠1.文字 為</kbd>，接 <kbd>取得 全域 地洞</kbd>。','對那塊按右鍵 <kbd>複製程式方塊</kbd>，貼 8 次，把下拉選單改成 2～9。','最後加 <kbd>設置 全域 遊戲時間 為 30</kbd>、<kbd>設 標籤_時間.文字 為 取得 全域 遊戲時間</kbd>。'],
+ blocks:ev('Screen1','初始化','Initialize',allHole(H)+setg('遊戲時間',num(30),H)+set('標籤_時間','文字','Text',gv('遊戲時間'),H)),
+ memo:'<b>做好 1 塊 → 複製 → 改號碼</b>，是這個作品最常用的招式。'},
+{id:'C2-1',g:'C2',s:'C',title:'抽地鼠（一）：全部變回地洞',why:'每一秒先清場，上一秒的地鼠才會消失。',
+ steps:['點 <kbd>計時器_抽地鼠</kbd> → 拖 <kbd>當 計時器_抽地鼠.計時</kbd>。','把 C1-2 那 9 塊「設 文字 為 地洞」複製一份放進來。'],
+ blocks:ev(PT,'計時','Timer',allHole(H)),
+ memo:'口訣第一步：<b>全洞</b>。'},
+{id:'C2-2',g:'C2',s:'C',title:'抽地鼠（二）：遊戲中才抽號碼',why:'遊戲沒開始或已結束（狀態 0）就不抽，地鼠不會亂跑出來。',
+ steps:['<kbd>控制</kbd> 拖 <kbd>如果 則</kbd> 接在 9 塊下面。','條件：<kbd>數學</kbd> 的 <kbd>=</kbd>，左邊 <kbd>取得 全域 遊戲狀態</kbd>，右邊 <kbd>1</kbd>。','則：<kbd>設置 全域 顯示地鼠號碼 為</kbd> <kbd>從 1 到 9 之間的隨機整數</kbd>。'],
+ blocks:ev(PT,'計時','Timer',allHole()+ifb(op(gv('遊戲狀態'),'=',num(1)),setg('顯示地鼠號碼',rnd(num(1),num(9))),undefined,H)),
+ memo:'口訣第二步：<b>抽號</b>。隨機整數在 <kbd>數學</kbd> 抽屜。'},
+{id:'C2-3',g:'C2',s:'C',title:'抽地鼠（三）：抽到幾號就冒出來',why:'號碼存在變數裡，要用九個「如果」一一比對，對到的那格換成地鼠。',
+ steps:['在剛剛的「則」裡面，抽號下面放 <kbd>如果</kbd>：<kbd>取得 全域 顯示地鼠號碼 = 1</kbd>。','則：<kbd>設 按鈕_地鼠1.文字 為 取得 全域 地鼠</kbd>。','複製這個「如果」8 次，<b>數字和按鈕兩個地方</b>都改成 2～9。'],
+ blocks:ev(PT,'計時','Timer',allHole()+ifb(op(gv('遊戲狀態'),'=',num(1)),setg('顯示地鼠號碼',rnd(num(1),num(9)))+allPick(H))),
+ memo:'口訣第三步：<b>冒出</b>。複製後要改<b>兩處</b>：比對的數字、被設定的按鈕。',pit:'只改數字忘了改按鈕，會變成抽到 3 號卻是 1 號冒出來。'},
+{id:'C2-4',g:'C2',s:'C',title:'抽地鼠（四）：九個按鈕全部打開',why:'打中後按鈕會被關掉（D1-3），下一秒要重新打開，才能再打。',
+ steps:['在「如果 遊戲狀態 = 1」的則裡最後，加 9 塊 <kbd>設 按鈕_地鼠N.啟用 為 真</kbd>。','真／假 在 <kbd>邏輯</kbd> 抽屜。','用 AI Companion 測試：現在還不能開始（還沒寫開始按鈕），先確定沒有錯誤提示。'],
+ blocks:ev(PT,'計時','Timer',allHole()+ifb(op(gv('遊戲狀態'),'=',num(1)),setg('顯示地鼠號碼',rnd(num(1),num(9)))+allPick()+allOn(H))),
+ memo:'口訣第四步：<b>全開</b>。全洞 → 抽號 → 冒出 → 全開，背起來！'},
+{id:'C-複習',g:'R',s:'C',type:'quiz',title:'C 小複習：怎麼抽地鼠',qa:[
+ ['計時器_抽地鼠 每秒做的四件事？','全部變地洞 → 抽 1～9 號 → 那格變地鼠 → 九個按鈕全部啟用。'],
+ ['為什麼抽號要包在「如果 遊戲狀態 = 1」裡面？','沒在玩的時候不要冒出地鼠。'],
+ ['複製「如果 顯示地鼠號碼 = 1」後要改哪兩處？','比對的數字、被設定文字的按鈕。'],
+ ['Screen1.初始化 什麼時候執行？','App 剛打開的時候，只執行一次。']]},
+
+/* D 打 */
+{id:'D1-1',g:'D1',s:'D',title:'點擊：兩層「如果」',why:'點到按鈕時要問兩個問題：遊戲中嗎？我是這一秒的地鼠嗎？',
+ steps:['點 <kbd>按鈕_地鼠1</kbd> → 拖 <kbd>當 按鈕_地鼠1.被點選</kbd>。','放 <kbd>如果 取得 全域 遊戲狀態 = 1</kbd>。','在它的則裡，再放 <kbd>如果 取得 全域 顯示地鼠號碼 = 1</kbd>。'],
+ blocks:ev(M+'1','被點選','Click',ifb(op(gv('遊戲狀態'),'=',num(1)),ifb(op(gv('顯示地鼠號碼'),'=',num(1)),'',undefined,H),undefined,H)),
+ memo:'第一問<b>開關</b>，第二問<b>號碼</b>。兩層都過才算打中。'},
+{id:'D1-2',g:'D1',s:'D',title:'點擊：加分並顯示',why:'打中就把分數格子加 1，然後更新標籤，玩家才看得到。',
+ steps:['內層則裡放 <kbd>設置 全域 分數 為</kbd>，接 <kbd>數學 +</kbd>：<kbd>取得 全域 分數</kbd> + <kbd>1</kbd>。','再放 <kbd>設 標籤_分數.文字 為 取得 全域 分數</kbd>。'],
+ blocks:ev(M+'1','被點選','Click',clickBody(1,'',H,'').replace(set(M+'1','啟用','Enabled',F,''),'')),
+ memo:'<b>拿出來、加一、放回去</b>，再<b>更新標籤</b>。只改變數不改標籤，畫面會一直是 0。'},
+{id:'D1-3',g:'D1',s:'D',title:'點擊：打中就關掉按鈕',why:'不關的話，玩家在同一秒連點同一隻，可以一直加分。',
+ steps:['加分後放 <kbd>設 按鈕_地鼠1.啟用 為 假</kbd>。','下一秒 C2-4 會把它重新打開。'],
+ blocks:ev(M+'1','被點選','Click',clickBody(1,'','',H)),
+ memo:'<b>打中就關，下一秒再開</b>：D1-3 關，C2-4 開，一關一開互相配合。'},
+{id:'D1-4',g:'D1',s:'D',title:'複製成九個按鈕',why:'九個洞的點擊邏輯都一樣，只差號碼。複製 8 次再一個個檢查。',
+ steps:['對整個「當 按鈕_地鼠1.被點選」按右鍵 <kbd>複製程式方塊</kbd>，貼 8 次。','每一份都要改 <b>三個地方</b>（看下面檢查表）。','出現紅色 ✖ 代表有兩個事件用同一個按鈕，表示還沒改完。'],
+ extra:`<ul class="check"><li>① 事件的按鈕：當 按鈕_地鼠<b>N</b>.被點選</li><li>② 比對的號碼：顯示地鼠號碼 = <b>N</b></li><li>③ 關掉的按鈕：設 按鈕_地鼠<b>N</b>.啟用 為 假</li></ul>`,
+ blocks:ev(M+'1','被點選','Click',clickBody(1))+ev(M+'2','被點選','Click',clickBody(2,'','',''),H)+more('按鈕_地鼠3 到 按鈕_地鼠9 各一個事件（共 9 個）'),
+ memo:'<b>一份改三處：事件、號碼、關按鈕</b>。紅色 ✖＝重複的事件，還有地方沒改。',
+ vid:'影片裡最後也出現紅色 ✖，就是複製後還沒改完的那一份。'},
+{id:'D-複習',g:'R',s:'D',type:'quiz',title:'D 小複習：怎麼判斷打中',qa:[
+ ['點擊事件裡的兩層「如果」各問什麼？','外層：遊戲狀態 = 1；內層：顯示地鼠號碼 = 自己的號碼。'],
+ ['打中後為什麼要把按鈕的「啟用」設為假？','避免同一秒連點重複加分。'],
+ ['那按鈕什麼時候會再被打開？','下一秒抽地鼠計時器的「全開」。'],
+ ['複製點擊事件後，每份要改哪三處？','事件的按鈕、比對的號碼、關掉的按鈕。']]},
+
+/* E 停 */
+{id:'E1-1',g:'E1',s:'E',title:'按下開始：開狀態、開計時、關按鈕',why:'開始按鈕把總開關打開，並讓兩個計時器開始跑。',
+ steps:['點 <kbd>按鈕_START</kbd> → 拖 <kbd>當 按鈕_START.被點選</kbd>。','<kbd>設置 全域 遊戲狀態 為 1</kbd>。','<kbd>設 計時器_遊戲時間.啟用計時 為 真</kbd>。','<kbd>設 按鈕_START.啟用 為 假</kbd>。','<kbd>設 計時器_抽地鼠.啟用計時 為 真</kbd>。'],
+ blocks:ev('按鈕_START','被點選','Click',startBody(H)),
+ memo:'開始三件事：<b>開狀態、開計時（兩個）、關開始鈕</b>。'},
+{id:'E1-2',g:'E1',s:'E',title:'重玩要歸零（比影片多一步）',why:'第二輪時，遊戲時間已經是 0、分數還是上一輪的。開始時要重設，才能一直重玩。',
+ steps:['在 E1-1 的最後加：<kbd>設置 全域 遊戲時間 為 30</kbd>、<kbd>設置 全域 分數 為 0</kbd>。','再加兩塊更新標籤：<kbd>標籤_時間</kbd>、<kbd>標籤_分數</kbd>。'],
+ blocks:ev('按鈕_START','被點選','Click',startBody('',H)),
+ memo:'<b>重玩＝歸零再開始</b>。沒有這一步，第二輪一按開始就馬上結束。',
+ vid:'示範影片的開始按鈕沒有歸零，第一輪正常，第二輪會出問題。比賽時加上這一步更完整。'},
+{id:'E2-1',g:'E2',s:'E',title:'每秒倒數一次',why:'遊戲計時器每 1 秒響一次，時間格子就減 1，並顯示出來。',
+ steps:['點 <kbd>計時器_遊戲時間</kbd> → 拖 <kbd>當 計時器_遊戲時間.計時</kbd>。','<kbd>設置 全域 遊戲時間 為</kbd>（取得 全域 遊戲時間 − 1）。','<kbd>設 標籤_時間.文字 為 取得 全域 遊戲時間</kbd>。'],
+ blocks:ev(GT,'計時','Timer',tick(H)),
+ memo:'又是<b>改變數 → 更新標籤</b>，跟加分一模一樣的套路。'},
+{id:'E2-2',g:'E2',s:'E',title:'時間到：關計時、關狀態、開按鈕',why:'時間 ≤ 0 就結束：倒數停下、總開關關掉、開始按鈕打開讓玩家重玩。',
+ steps:['接 <kbd>如果</kbd>：<kbd>取得 全域 遊戲時間 ≤ 0</kbd>（= 積木點下拉改成 ≤）。','則：<kbd>設 計時器_遊戲時間.啟用計時 為 假</kbd>。','<kbd>設置 全域 遊戲狀態 為 0</kbd>。','<kbd>設 按鈕_START.啟用 為 真</kbd>。'],
+ blocks:ev(GT,'計時','Timer',tick()+endIf(H)),
+ memo:'結束三件事是開始的<b>鏡像</b>：開→關、1→0、關→開。<br>抽地鼠計時器還在跑沒關係，因為狀態是 0，它不會再抽地鼠。'},
+{id:'E3-1',g:'E3',s:'E',title:'用手機完整測一輪',why:'照規則一條條驗收，找出漏掉的地方。',
+ steps:['網頁 <kbd>連線</kbd> → <kbd>AI 伴侶</kbd>，手機 MIT AI2 Companion 掃 QR code。','照下面清單逐項測試，沒過就回到對應的小節。'],
+ extra:`<ul class="check"><li>打開時九格都是地洞、時間 30（C1-2）</li><li>按開始後每秒換一個洞冒出地鼠（C2、E1-1）</li><li>點到地鼠分數 +1；同一隻連點只 +1（D1）</li><li>點到空洞不加分（D1-1 內層如果）</li><li>九個洞都能冒出、都能打（C2-3、D1-4 名字和號碼）</li><li>30 秒後停止、開始按鈕可再按（E2-2）</li><li>第二輪時間和分數有歸零（E1-2）</li></ul>`,
+ memo:'<b>測不過就對照編號回去看</b>，這就是分段學習的好處。'},
+{id:'E-複習',g:'R',s:'E',type:'quiz',title:'E 小複習：開始與結束',qa:[
+ ['按下開始做哪三件事？（不含歸零）','遊戲狀態設 1、兩個計時器啟用、開始按鈕關掉。'],
+ ['時間到做哪三件事？','關遊戲計時器、遊戲狀態設 0、開始按鈕打開。'],
+ ['為什麼要用 ≤ 0 而不是 = 0？','保險：就算時間不小心變成負的也會停。'],
+ ['沒有歸零，第二輪會怎樣？','時間從 0 開始減，一按開始馬上結束，分數也接著上一輪。']]},
+
+/* F 升 V2 */
+{id:'F1-1',g:'F1',s:'F',type:'imgs',title:'V2 用圖片：hole.png 和 mole.png',why:'進階版改用圖片當按鈕外觀，不會有 emoji 顯示成方框的問題，也比較像遊戲。',
+ steps:['取得下面兩張圖（或自己畫）。','Designer 右下 <kbd>素材 Media</kbd> → <kbd>上傳檔案</kbd>，兩張都上傳。','9 個按鈕改名 <kbd>按鈕1</kbd>～<kbd>按鈕9</kbd>，<kbd>圖像 Image</kbd> 選 hole.png，<kbd>文字</kbd> 清空。'],
+ memo:'檔名要<b>完全一樣</b>（小寫、.png），因為程式會用「圖像 = "mole.png"」來判斷是不是地鼠。',
+ vid:'參考影片一（解題參考）的 V2 就是用這兩個檔名，按鈕名稱是 按鈕1～按鈕9。'},
+{id:'F1-2',g:'F1',s:'F',title:'V2 的想法：每個洞自己倒數',why:'基本版一次只有一隻。V2 讓每個洞有自己的計時器，隨機 1～3 秒換一次，地鼠就可以同時出現。',
+ extra:'<div class="tlw">'+TL_V2+'</div>'+`<div class="fcs">${FC_V2}</div>`,
+ steps:['每個洞一個計時器（計時器1～9）、一個倒數格子（地鼠時間1～9）。','倒數到 0：地洞變地鼠、地鼠變地洞，再抽新的秒數。'],
+ memo:'V2 口訣：<b>沒秒數就抽秒數、有秒數就減一、減到零就翻面</b>。'},
+{id:'F2-1',g:'F2',s:'F',title:'加九個計時器與九個時間變數',why:'每個洞的節奏不同，所以計時器和倒數格子都要九份。',
+ steps:['Designer 再拖 9 個 <kbd>計時器</kbd>：計時器1～9，<kbd>計時間隔</kbd> 1000，<kbd>啟用計時</kbd> 取消勾選。','Blocks 建立 <kbd>初始化全域變數 地鼠時間1 為 0</kbd>，複製到 地鼠時間9。','保留 遊戲時間 30、分數 0；V2 不需要 遊戲狀態、顯示地鼠號碼。'],
+ blocks:init('遊戲時間',num(30))+init('分數',num(0))+init('地鼠時間1',num(0),H)+init('地鼠時間2',num(0),H)+more('地鼠時間3 到 地鼠時間9（共 9 個）'),
+ memo:'<b>一個洞＝一個按鈕＋一個計時器＋一個時間格子</b>，編號都相同。'},
+{id:'F2-2',g:'F2',s:'F',title:'計時器1（一）：抽秒數或減一',why:'時間格子是 0 就抽一個新的 1～3 秒；不是 0 就減 1。',
+ steps:['拖 <kbd>當 計時器1.計時</kbd>。','放 <kbd>如果 否則</kbd>（點如果左上的藍色齒輪，把「否則」拖進去）。','條件 <kbd>取得 全域 地鼠時間1 = 0</kbd>；則：設為 <kbd>從 1 到 3 之間的隨機整數</kbd>。','否則：<kbd>設置 全域 地鼠時間1 為</kbd>（地鼠時間1 − 1）。'],
+ blocks:ev('計時器1','計時','Timer',t1a(H)),
+ memo:'<b>沒秒數就抽、有秒數就減</b>。齒輪可以幫「如果」加上否則。'},
+{id:'F2-3',g:'F2',s:'F',title:'計時器1（二）：減到零就翻面',why:'剛減到 0 的那一刻，就是要換圖的時候：地洞變地鼠、地鼠變地洞。',
+ steps:['在「否則」裡、減一下面放 <kbd>如果 地鼠時間1 = 0</kbd>。','則：再放 <kbd>如果 否則</kbd>，條件 <kbd>按鈕1.圖像 = "hole.png"</kbd>。','則 <kbd>設 按鈕1.圖像 為 "mole.png"</kbd>；否則 <kbd>設為 "hole.png"</kbd>。'],
+ blocks:ev('計時器1','計時','Timer',t1a('part2')),
+ memo:'<b>減到零就翻面</b>。下一秒時間是 0，又會抽新的秒數，於是一直循環。'},
+{id:'F2-4',g:'F2',s:'F',title:'複製成九個計時器',why:'九個計時器的程式一樣，只差編號。這次每份要改的地方比較多。',
+ steps:['複製「當 計時器1.計時」8 次。','每份把所有的 1 改成 N（看下面檢查表）。'],
+ extra:`<ul class="check"><li>事件：當 計時器<b>N</b>.計時</li><li>五個 地鼠時間<b>N</b>（判斷、抽秒數、減一兩處、減完判斷）</li><li>三個 按鈕<b>N</b>.圖像（判斷 1 個、設定 2 個）</li></ul>`,
+ memo:'每份<b>改 9 處</b>。改完數一數：每個計時器裡只能出現同一個號碼。',pit:'漏改一個「地鼠時間」，會變成兩個洞共用一個倒數，地鼠一起出現一起消失。'},
+{id:'F3-1',g:'F3',s:'F',title:'V2 開始按鈕：打開十個計時器',why:'V2 沒有遊戲狀態，用計時器開關控制。開始時歸零，並打開遊戲計時器和九個洞的計時器。',
+ steps:['<kbd>當 按鈕_START.被點選</kbd>：設 遊戲時間 30、分數 0。','<kbd>設 計時器_遊戲時間.啟用計時 為 真</kbd>。','<kbd>設 計時器1.啟用計時 為 真</kbd>，複製到計時器9。'],
+ blocks:ev('按鈕_START','被點選','Click',setg('遊戲時間',num(30))+setg('分數',num(0))+set(GT,'啟用計時','TimerEnabled',T)+set('計時器1','啟用計時','TimerEnabled',T,H)+set('計時器2','啟用計時','TimerEnabled',T,H)+more('計時器3 到 計時器9 也設為 真（共 9 塊）')),
+ memo:'V2 用<b>計時器開關</b>代替遊戲狀態：計時器沒開，地鼠就不會出現。'},
+{id:'F3-2',g:'F3',s:'F',title:'V2 點擊：看圖像判斷',why:'V2 不用比對號碼，直接看按鈕現在是不是地鼠圖片。',
+ steps:['<kbd>當 按鈕1.被點選</kbd>：<kbd>如果 按鈕1.圖像 = "mole.png"</kbd>。','則：分數 +1、更新 <kbd>標籤_分數</kbd>（影片裡叫 標籤_計分）、<kbd>設 按鈕1.圖像 為 "hole.png"</kbd>。','加 <kbd>設置 全域 地鼠時間1 為 0</kbd>：下一秒重新抽秒數。','複製成 9 份，每份改 4 處（事件、判斷、設圖、時間格子）。'],
+ blocks:ev('按鈕1','被點選','Click',ifb(imgEq(1,'mole.png'),setg('分數',op(gv('分數'),'+',num(1)))+set('標籤_分數','文字','Text',gv('分數'))+imgSet(1,'hole.png',H)+setg('地鼠時間1',num(0),H))),
+ memo:'打中＝<b>變回地洞</b>，所以不用關按鈕也不會重複加分（再點一次已經不是 mole.png）。'},
+{id:'F3-3',g:'F3',s:'F',title:'V2 時間到：關掉十個計時器',why:'倒數到 0，遊戲計時器和九個洞的計時器全部關掉，地鼠就停住了。',
+ steps:['<kbd>當 計時器_遊戲時間.計時</kbd>：減一、更新 <kbd>標籤_時間</kbd>（同 E2-1）。','<kbd>如果 遊戲時間 = 0</kbd>：關 計時器_遊戲時間，再關 計時器1～9。','（加分）也可以把 9 個按鈕的圖像都設回 hole.png，畫面比較乾淨。'],
+ blocks:ev(GT,'計時','Timer',tick()+ifb(op(gv('遊戲時間'),'=',num(0)),set(GT,'啟用計時','TimerEnabled',F)+set('計時器1','啟用計時','TimerEnabled',F,H)+set('計時器2','啟用計時','TimerEnabled',F,H)+more('計時器3 到 計時器9 也設為 假（共 10 塊）'))),
+ memo:'開始開了幾個，結束就關幾個：<b>開十個、關十個</b>。'},
+{id:'F-複習',g:'R',s:'F',type:'quiz',title:'F 小複習：V2 進階版',qa:[
+ ['V2 和基本版最大的差別？','每個洞有自己的計時器和倒數格子，隨機 1～3 秒翻面，地鼠可以同時出現。'],
+ ['V2 計時器的口訣？','沒秒數就抽秒數、有秒數就減一、減到零就翻面。'],
+ ['V2 怎麼判斷點到的是不是地鼠？','比對按鈕的 圖像 是不是 "mole.png"。'],
+ ['V2 沒有遊戲狀態，怎麼讓地鼠在開始前不出現？','九個計時器一開始不啟用，按開始才打開，時間到再關掉。']]},
+{id:'結業',g:'Z',s:'Z',type:'final',title:'總複習'}
+];
+
+/* ---------- 狀態 ---------- */
+const app=document.getElementById('app');
+const $=s=>app.querySelector(s);
+const KEY='whack-helper-v2';
+let st={i:0,done:{},filter:'all',mem:false,en:true,time:{},rec:{},events:[],user:null,view:null};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+if(!(st.i>=0&&st.i<PAGES.length))st.i=0;
+{let c='';try{c=new URLSearchParams(location.search).get('c')||''}catch(e){}c=c.trim().slice(0,12);if(/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(c))st.cls=c;}
+st.view=null;st.time=st.time||{};st.rec=st.rec||{};st.events=st.events||[];
+
+/* ---------- 圖片 ---------- */
+function drawPNG(mole){
+ const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');
+ x.fillStyle='#7cab2e';x.fillRect(0,0,200,200);
+ x.fillStyle='#5b3a1e';x.beginPath();x.ellipse(100,150,80,26,0,0,7);x.fill();
+ x.fillStyle='#2a1a0c';x.beginPath();x.ellipse(100,152,64,18,0,0,7);x.fill();
+ if(mole){
+  x.save();x.beginPath();x.rect(0,0,200,152);x.clip();
+  x.fillStyle='#8a5a32';x.beginPath();x.moveTo(48,160);x.bezierCurveTo(40,40,160,40,152,160);x.closePath();x.fill();
+  x.fillStyle='#c79466';x.beginPath();x.ellipse(100,118,36,28,0,0,7);x.fill();
+  x.fillStyle='#fff';[[80,88],[120,88]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,11,0,7);x.fill()});
+  x.fillStyle='#1d1d1d';[[82,90],[118,90]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,6,0,7);x.fill()});
+  x.fillStyle='#e8758a';x.beginPath();x.ellipse(100,108,10,7,0,0,7);x.fill();
+  x.fillStyle='#fff';x.fillRect(93,124,6,11);x.fillRect(101,124,6,11);x.restore();
+  x.fillStyle='#5b3a1e';x.beginPath();x.ellipse(100,156,82,14,0,0,Math.PI);x.fill();
+ }
+ return c.toDataURL('image/png');
+}
+const IMG={hole:drawPNG(false),mole:drawPNG(true)};
+
+/* ---------- 畫面 ---------- */
+const visible=()=>PAGES.map((p,i)=>i).filter(i=>st.filter==='all'||PAGES[i].s===st.filter);
+const navOpen={};
+function renderNav(){
+ const chips=['all','A','B','C','D','E','F'].map(k=>`<button class="chip s${k}" data-f="${k}" aria-pressed="${st.filter===k}">${k==='all'?'全部':k+' '+SEC[k][0]}</button>`).join('');
+ const cur=PAGES[st.i];
+ const item=(p,i)=>`<button class="it s${p.s} ${i===st.i&&!st.view?'on':''}" data-i="${i}"><span class="fi" aria-hidden="true">📄</span><span class="id">${p.id}</span><span>${p.type==='overview'?'六站路線圖':p.title}</span>${st.done[p.id]?'<span class="ok">✓</span>':''}</button>`;
+ const isOpen=(key,dflt)=>key in navOpen?navOpen[key]:dflt;
+ let h=`<div class="chips">${chips}</div><div class="tree" role="tree">`;
+ const secs=[];PAGES.forEach((p,i)=>{if(st.filter!=='all'&&p.s!==st.filter)return;let s=secs[secs.length-1];if(!s||s.k!==p.s){s={k:p.s,list:[]};secs.push(s)}s.list.push([p,i])});
+ for(const s of secs){
+  if(!'ABCDEF'.includes(s.k)){h+=s.list.map(([p,i])=>item(p,i)).join('');continue}
+  const study=s.list.filter(([p])=>!['overview','final'].includes(p.type)),dn=study.filter(([p])=>st.done[p.id]).length;
+  const so=isOpen(s.k,st.filter===s.k||cur.s===s.k);
+  h+=`<details class="tsec s${s.k}" data-k="${s.k}" ${so?'open':''}><summary><span class="fo" aria-hidden="true"></span><b>${s.k}</b>　${SEC[s.k]}<span class="cnt">${dn}/${study.length}</span></summary><div class="tkids">`;
+  let g=null;
+  for(const [p,i] of s.list){
+   const gk=GRP[p.g]?p.g:null;
+   if(gk!==(g&&g.k)){if(g)h+='</div></details>';g=null;
+    if(gk){const go=isOpen(gk,cur.g===gk);h+=`<details class="tgrp s${s.k}" data-k="${gk}" ${go?'open':''}><summary><span class="fo" aria-hidden="true"></span>${GRP[gk]}</summary><div class="tkids">`;g={k:gk}}}
+   h+=item(p,i);
+  }
+  if(g)h+='</div></details>';
+  h+='</div></details>';
+ }
+ $('#nav').innerHTML=h+'</div>';
+ const ps=PAGES.filter(p=>!['overview','final'].includes(p.type));
+ $('#bar').style.width=(ps.filter(p=>st.done[p.id]).length/ps.length*100)+'%';
+}
+function overview(){
+ const stops=[['A','想','畫流程圖'],['B','擺','擺九宮格'],['C','抽','每秒抽'],['D','打','打中加分'],['E','停','開始倒數'],['F','升','進階 V2']];
+ return `<p class="crumb"><a href="../../" style="color:inherit">首頁</a>　›　APP 遊戲組　›　打地鼠</p><h2>打地鼠六個字：想、擺、抽、打、停、升</h2>
+ <div class="hero"><div><p class="why" style="margin:0">先<b>想</b>好流程圖，<b>擺</b>出九宮格，計時器每秒<b>抽</b>一隻地鼠，玩家<b>打</b>中加分，時間到就<b>停</b>，最後<b>升</b>級成好幾隻同時出現的 V2。每一站拆成 A1-1、A1-2…一頁只學一件事。</p></div>${PHONE(7)}</div>
+ <div class="road">${stops.map(s=>`<button class="stn s${s[0]}" data-jump="${s[0]}"><span class="lt">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small></button>`).join('')}</div>
+ <h3>整個遊戲只有四個「當…就…」</h3>
+ <div class="whens">
+  <div class="when"><span class="n">1</span><div><em>當</em> 按下開始 → 開狀態、開計時、關開始鈕 <small>（E1）</small></div></div>
+  <div class="when"><span class="n">2</span><div><em>當</em> 抽地鼠計時器響 → 全洞、抽號、冒出、全開 <small>（C2）</small></div></div>
+  <div class="when"><span class="n">3</span><div><em>當</em> 地鼠按鈕被點 → 問開關、問號碼、加分、關按鈕 <small>（D1）</small></div></div>
+  <div class="when"><span class="n">4</span><div><em>當</em> 遊戲計時器響 → 減一秒，到 0 就關計時、關狀態、開按鈕 <small>（E2）</small></div></div>
+ </div>
+ <h3>怎麼用這個助手</h3>
+ <ol class="steps"><li>B～F 的操作頁都有 <kbd>🎬 看動態示範</kbd>：在模擬的 App Inventor 裡看游標一步一步做，看完可以按「換我做」自己拼拼看，再到真的 App Inventor 照做。</li><li>按上方 <kbd>📌 浮動</kbd>：助手變成置頂小視窗，一邊看一邊在 App Inventor 操作（電腦版 Chrome／Edge）。</li><li>用 <kbd>A～F</kbd> 篩選，一次只學一站。</li><li><kbd>記憶</kbd>：積木先模糊，自己想完再點開。<kbd>英</kbd>：切換積木旁的英文對照。</li><li>每頁做完勾「完成」。按上方 <kbd>紀錄</kbd> 看自己的學習紀錄，用學校 Google 帳號登入就會自動交給老師。</li></ol>
+ <p class="crumb src">參考影片（楊智超老師）：<a href="https://www.youtube.com/watch?v=RtalJybYKJ8" target="_blank" rel="noopener">115 宜蘭縣科技競賽 APP 打地鼠示範教學</a>、<a href="https://www.youtube.com/watch?v=qpCgt7GYXk8" target="_blank" rel="noopener">打地鼠解題參考（含 V2）</a>。另一組題目：<a href="../../life/home-helper/">居家小管家（生活應用組）</a></p>`;
+}
+function finalPage(){
+ const full=init('遊戲狀態',num(0))+init('地鼠',txt('🐭'))+init('地洞',txt('🕳️'))+init('遊戲時間',num(30))+init('顯示地鼠號碼',num(0))+init('分數',num(0))+
+  ev('Screen1','初始化','Initialize',allHole()+setg('遊戲時間',num(30))+set('標籤_時間','文字','Text',gv('遊戲時間')))+
+  ev('按鈕_START','被點選','Click',startBody('',''))+
+  ev(GT,'計時','Timer',tick()+endIf())+
+  ev(PT,'計時','Timer',allHole()+ifb(op(gv('遊戲狀態'),'=',num(1)),setg('顯示地鼠號碼',rnd(num(1),num(9)))+allPick()+allOn()))+
+  ev(M+'1','被點選','Click',clickBody(1))+more('按鈕_地鼠2 到 按鈕_地鼠9 的被點選（共 9 個）');
+ return `<p class="crumb">結業</p><h2>總複習：想擺抽打停升</h2>
+ <table class="tbl"><thead><tr><th>站</th><th>做了什麼</th><th>口訣</th></tr></thead><tbody>
+ <tr><td>A 想</td><td>四種符號、規則拆成四段、六個變數、流程圖與時間軸</td><td>膠囊頭尾、方盒做事、菱形發問、斜框進出</td></tr>
+ <tr><td>B 擺</td><td>資訊列、三排×三按鈕、開始鈕、兩個計時器（不啟用）</td><td>名字數字＝位置</td></tr>
+ <tr><td>C 抽</td><td>變數、Screen1 初始化、抽地鼠計時器</td><td>全洞、抽號、冒出、全開</td></tr>
+ <tr><td>D 打</td><td>九個被點選事件</td><td>問開關、問號碼、加分、關按鈕</td></tr>
+ <tr><td>E 停</td><td>開始按鈕（含歸零）、遊戲倒數</td><td>開始與結束互為鏡像</td></tr>
+ <tr><td>F 升</td><td>圖片、九計時器、九時間格子</td><td>沒秒數抽、有秒數減、到零翻面</td></tr></tbody></table>
+ <h3>基本版完整程式（B～E）</h3>${BL(full,'完整程式')}
+ <div class="memo">挑戰：不看助手，在紙上默寫四個「當…就…」。寫不出來的那一段，回到對應編號再看一次。</div>`;
+}
+function renderPage(){
+ const p=PAGES[st.i];let h='';
+ if(p.type==='overview')h=overview();
+ else if(p.type==='final')h=finalPage();
+ else{
+  h=`<p class="crumb"><b>${p.s+' '+SEC[p.s]}</b>${GRP[p.g]?'　›　'+GRP[p.g]:''}</p><h2><span class="pid">${p.id}</span>${p.title}</h2>`;
+  if(p.type==='quiz'){
+   h+=`<p class="why">先自己回答，再點題目看答案。答不出來的，回到那一節再看一次。</p>`+p.qa.map(q=>`<button class="qa"><div class="q">${q[0]}</div><div class="a">${q[1]}</div></button>`).join('');
+  }else{
+   h+=`<p class="why">${p.why}</p>`;
+   if(SIMP.has(p.id))h+=`<button class="simbtn" data-sim="${p.id}"><span class="ic">🎬</span><span><b>看動態示範</b><small>在模擬的 App Inventor 裡，游標一步一步拖積木、改屬性給你看；看完還能「換我做」自己練習</small></span></button>`;
+   if(p.extra)h+=p.extra;
+   h+=`<h3>操作步驟</h3><ol class="steps">${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`;
+   if(p.type==='emoji')h+=`<div class="cp"><button class="btn" data-copy="🐭">複製 🐭 地鼠</button><button class="btn" data-copy="🕳️">複製 🕳️ 地洞</button></div>`;
+   if(p.type==='imgs')h+=`<div class="imgs"><figure><img alt="地洞圖片 hole.png" src="${IMG.hole}"><button class="btn" data-dl="hole">下載 hole.png</button></figure><figure><img alt="地鼠圖片 mole.png" src="${IMG.mole}"><button class="btn" data-dl="mole">下載 mole.png</button></figure></div><p class="crumb">下載沒反應時：在圖片上按右鍵（手機長按）→ 另存圖片，檔名改成 hole.png／mole.png。</p>`;
+   if(p.blocks)h+=`<h3>積木</h3><p class="legend"><span>虛線框</span> 是這一頁新加的積木</p>`+BL(p.blocks,p.lab);
+  }
+  if(p.memo)h+=`<div class="memo">${p.memo}</div>`;
+  if(p.pit)h+=`<div class="pit"><b>常見錯誤：</b>${p.pit}</div>`;
+  if(p.vid)h+=`<div class="vid"><b>對照影片：</b>${p.vid}</div>`;
+  h+=`<label class="done"><input type="checkbox" id="chk" ${st.done[p.id]?'checked':''}> 這一頁我做完了／記住了</label>`;
+ }
+ $('#card').className='card s'+p.s;
+ $('#card').innerHTML=h;
+ $('#main').scrollTop=0;enterAt=Date.now();
+ const vis=visible(),k=vis.indexOf(st.i),pv=vis[k-1],nx=vis[k+1];
+ $('#prev').disabled=pv===undefined;$('#next').disabled=nx===undefined;
+ $('#prev').textContent=pv===undefined?'← 上一頁':'← '+PAGES[pv].id;
+ $('#next').textContent=nx===undefined?'這段結束':PAGES[nx].id+' →';
+ renderNav();
+}
+function go(i){flushTime();st.view=null;st.i=i;save();renderPage();scheduleSync();$('#nav').classList.remove('open')}
+function step(d){if(st.view){st.view=null;renderPage();return}const vis=visible(),k=vis.indexOf(st.i),t=vis[k+d];if(t!==undefined)go(t)}
+
+/* ---------- 學習紀錄與 Google 同步 ---------- */
+/* 老師設定：clientId＝Google Cloud 的 OAuth 用戶端 ID；endpoint＝Apps Script 網頁應用程式網址（見 老師設定說明.md） */
+const GCFG=Object.assign({clientId:'',endpoint:'',domain:'smail.ilc.edu.tw'},window.WHACK_CFG||{});
+const COURSE='打地鼠';      // 課程名稱：老師試算表裡的課程分頁名稱
+const FAST=20;            // 一般頁停留不到 20 秒就勾完成 → 標記「太快」
+const STUDY=PAGES.filter(p=>!['overview','final'].includes(p.type));
+let enterAt=Date.now(),idToken=null,tokenExp=0,syncTimer=null,syncMsg='';
+function flushTime(){const p=PAGES[st.i];if(!p||st.view)return;const now=Date.now();const d=Math.min(now-enterAt,600000);if(d>0&&!document.hidden){st.time[p.id]=(st.time[p.id]||0)+d/1000}enterAt=now}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushTime();save()}else enterAt=Date.now()});
+const isFast=id=>{const r=st.rec[id];if(!r)return false;const p=PAGES.find(x=>x.id===id);return r.sec<(p&&p.type==='quiz'?10:FAST)};
+const mmss=s=>{s=Math.round(s||0);return s<60?s+' 秒':Math.floor(s/60)+' 分 '+(s%60)+' 秒'};
+const when=ts=>ts>1?new Date(ts).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'（舊紀錄）';
+function summary(){
+ const sec={};'ABCDEF'.split('').forEach(k=>{const l=STUDY.filter(p=>p.s===k);sec[k]=Math.round(l.filter(p=>st.done[p.id]).length/l.length*100)});
+ const done=STUDY.filter(p=>st.done[p.id]);
+ return{pct:Math.round(done.length/STUDY.length*100),sec,done:done.length,total:STUDY.length,minutes:Math.round(Object.values(st.time).reduce((a,b)=>a+b,0)/60),
+  course:COURSE,cls:st.cls||'',seat:st.seat||'',stations:'ABCDEF'.split('').map(k=>k+SEC[k][0]+':'+sec[k]).join('|'),fast:done.filter(p=>isFast(p.id)).length,current:PAGES[st.i].id,list:done.map(p=>p.id).join(',')};
+}
+function markDone(id,on){
+ flushTime();
+ if(on){st.done[id]=Date.now();st.rec[id]={at:st.done[id],sec:Math.round(st.time[id]||0)};st.events.push({id,at:st.done[id],sec:st.rec[id].sec,fast:isFast(id)})}
+ else{delete st.done[id];delete st.rec[id];st.events.push({id,at:Date.now(),sec:0,undo:true})}
+ save();scheduleSync();
+}
+/* Google 登入（只限學校網域） */
+const b64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(atob(s).split('').map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))};
+function loadGIS(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.id)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
+async function showLogin(el){
+ try{await loadGIS()}catch(e){el.textContent='無法載入 Google 登入，請確認網路。';return}
+ google.accounts.id.initialize({client_id:GCFG.clientId,callback:onCred,auto_select:false,ux_mode:'popup',context:'signin'});
+ google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW',width:260});
+}
+function onCred(r){
+ let p;try{p=JSON.parse(b64(r.credential.split('.')[1]))}catch(e){toast('登入資料讀取失敗');return}
+ if(p.hd!==GCFG.domain){toast('請改用 @'+GCFG.domain+' 的學校帳號登入');return}
+ idToken=r.credential;tokenExp=p.exp;st.user={email:p.email,name:p.name||''};save();toast('已登入 '+p.email);
+ if(st.view==='record')renderRecord();doSync();
+}
+function logout(){idToken=null;tokenExp=0;st.user=null;save();try{google.accounts.id.disableAutoSelect()}catch(e){}renderRecord();toast('已登出')}
+function scheduleSync(){if(!GCFG.endpoint||!idToken)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,2500)}
+const ERR={cls:'請先填寫班級',seat:'請先填寫座號',course:'課程名稱有誤',token:'登入憑證無效，請重新登入',aud:'網站設定不符（請老師檢查用戶端 ID）',domain:'不是學校帳號',expired:'登入已過期，請重新登入'};
+async function doSync(){
+ if(!GCFG.endpoint||!idToken)return;
+ if(Date.now()/1000>tokenExp-30){idToken=null;syncMsg=ERR.expired;if(st.view==='record')renderRecord();toast(syncMsg);return}
+ if(!st.cls||!st.seat){syncMsg=!st.cls?ERR.cls:ERR.seat;if(st.view==='record')renderRecord();return}
+ flushTime();const ev=st.events.slice();
+ try{
+  const r=await fetch(GCFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:idToken,summary:summary(),events:ev})});
+  const j=await r.json();
+  if(j.ok){st.events=st.events.slice(ev.length);st.lastSync=Date.now();save();syncMsg='已同步到老師的試算表（'+when(st.lastSync)+'）'}
+  else{syncMsg='同步失敗：'+(ERR[j.err]||j.err);if(j.err==='token'||j.err==='expired')idToken=null}
+ }catch(e){syncMsg='同步失敗：網路有問題，稍後會再試'}
+ if(st.view==='record')renderRecord();
+}
+setInterval(()=>{if(idToken){flushTime();save();doSync()}},180000);
+/* 紀錄頁 */
+function renderRecord(){
+ const s=summary();const total=Object.values(st.time).reduce((a,b)=>a+b,0);
+ const bars='ABCDEF'.split('').map(k=>`<div class="rb s${k}"><span class="rk">${k} ${SEC[k][0]}</span><span class="rt"><i style="width:${s.sec[k]}%"></i></span><span class="rp">${s.sec[k]}%</span></div>`).join('');
+ const rows=STUDY.filter(p=>st.done[p.id]).sort((a,b)=>st.done[a.id]-st.done[b.id]).map(p=>{const r=st.rec[p.id]||{};const f=isFast(p.id);
+  return `<tr class="s${p.s}"><td><b class="rid">${p.id}</b></td><td>${p.title}</td><td>${when(st.done[p.id])}</td><td>${r.sec!==undefined?mmss(r.sec):'—'}${f?' <span class="fast">太快</span>':''}</td></tr>`}).join('');
+ let g='';
+ if(!GCFG.clientId||!GCFG.endpoint)g=`<p class="crumb">老師還沒有設定雲端紀錄，目前進度只存在這台電腦的瀏覽器。</p>`;
+ else if(idToken&&st.user)g=`<p>已登入：<b>${st.user.email}</b></p><p class="crumb">${syncMsg||'進度會自動同步到老師的試算表。'}${st.events.length?'（還有 '+st.events.length+' 筆等待上傳）':''}</p><div class="cp"><button class="btn" data-act="sync">立即同步</button><button class="btn ghost" data-act="logout">登出</button></div>`;
+ else g=`<p>用學校 Google 帳號（@${GCFG.domain}）登入，進度會自動交給老師。</p>${st.user?`<p class="crumb">上次登入：${st.user.email}。登入有效 1 小時，過期後請再按一次。${st.events.length?'有 '+st.events.length+' 筆進度等待上傳。':''}</p>`:''}${syncMsg?`<p class="crumb">${syncMsg}</p>`:''}<div id="gbtn"></div>${pip?'<p class="crumb">請先收回浮動視窗再登入。</p>':''}`;
+ $('#card').className='card sO';
+ $('#card').innerHTML=`<p class="crumb">學習紀錄</p><h2>我的學習紀錄</h2>
+ <div class="rsum"><div><b>${s.pct}%</b><small>完成 ${s.done}／${s.total} 頁</small></div><div><b>${Math.round(total/60)}</b><small>學習分鐘</small></div><div><b>${s.fast}</b><small>太快完成的頁</small></div></div>
+ <h3>各站進度</h3>${bars}
+ <h3>交給老師</h3><div class="gbox"><div class="clsrow"><label for="clsIn">班級</label><input id="clsIn" maxlength="12" placeholder="例如 701" value="${st.cls||''}"><label for="seatIn">座號</label><input id="seatIn" class="seat" inputmode="numeric" maxlength="2" placeholder="例如 5" value="${st.seat||''}"><button class="btn ghost" data-act="cls">儲存</button></div>${st.cls&&st.seat?'':'<p class="crumb">先填班級和座號，老師的名單才會照座號排好。從老師給的班級連結進來，班級會自動填好。</p>'}${g}</div>
+ <h3>完成紀錄</h3>${rows?`<div class="scroll"><table class="tbl rtbl"><thead><tr><th>編號</th><th>頁面</th><th>完成時間</th><th>停留</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="crumb">還沒有完成的頁面。</p>'}
+ <p class="crumb">「太快」＝在那一頁停留不到 ${FAST} 秒（複習頁 10 秒）就勾完成。老師會看到這個標記。</p>
+ <div class="cp"><button class="btn" data-act="copy">複製進度摘要</button><button class="btn ghost" data-act="clear">${st.clearAsk?'再按一次確定清除':'清除這台電腦的紀錄'}</button></div>`;
+ $('#prev').disabled=false;$('#prev').textContent='← 回到 '+PAGES[st.i].id;$('#next').disabled=true;$('#next').textContent='學習紀錄';
+ $('#main').scrollTop=0;renderNav();
+ const gb=$('#gbtn');if(gb&&GCFG.clientId&&!pip)showLogin(gb);
+}
+function openRecord(){flushTime();st.view='record';st.clearAsk=false;renderRecord();$('#nav').classList.remove('open')}
+function recordText(){const s=summary();return `打地鼠助手學習紀錄${st.cls?'｜'+st.cls+' 班':''}${st.seat?' '+st.seat+' 號':''}${st.user?'｜'+st.user.email:''}\n完成 ${s.done}/${s.total} 頁（${s.pct}%）、學習 ${s.minutes} 分鐘、太快完成 ${s.fast} 頁\n各站：${'ABCDEF'.split('').map(k=>k+SEC[k][0]+' '+s.sec[k]+'%').join('、')}\n已完成：${s.list||'無'}\n產生時間：${when(Date.now())}`}
+
+/* ---------- 事件 ---------- */
+app.addEventListener('click',async e=>{
+ const t=e.target;
+ const it=t.closest('.it');if(it)return go(+it.dataset.i);
+ const ch=t.closest('.chip');if(ch){flushTime();st.view=null;st.filter=ch.dataset.f;const vis=visible();if(!vis.includes(st.i))st.i=vis[0];save();renderPage();return}
+ const j=t.closest('[data-jump]');if(j){flushTime();st.filter=j.dataset.jump;st.i=PAGES.findIndex(p=>p.s===j.dataset.jump);save();renderPage();return}
+ const qa=t.closest('.qa');if(qa)return qa.classList.toggle('open');
+ const bl=t.closest('.blocks');if(bl&&st.mem)return bl.classList.add('reveal');
+ const sm=t.closest('[data-sim]');if(sm)return openSim(sm.dataset.sim);
+ const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('已複製 '+cp.dataset.copy)}catch(err){toast('無法自動複製，請直接選取：'+cp.dataset.copy)}return}
+ const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12),n=($('#seatIn').value||'').trim();if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}if(n&&!(+n>=1&&+n<=99&&/^\d+$/.test(n))){toast('座號請填 1～99 的數字');return}st.cls=v;st.seat=n?+n:'';save();toast(v?'班級 '+v+(n?'、座號 '+n:''):'已清除');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
+ const dl=t.closest('[data-dl]');if(dl){const a=document.createElement('a');a.href=IMG[dl.dataset.dl];a.download=dl.dataset.dl+'.png';document.body.appendChild(a);a.click();a.remove();toast('已嘗試下載；沒反應就對圖片按右鍵另存');}
+});
+app.addEventListener('change',e=>{if(e.target.id==='chk'){const id=PAGES[st.i].id;markDone(id,e.target.checked);renderNav();if(e.target.checked)toast('完成 '+id+'！')}});
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+$('#recBtn').onclick=openRecord;
+$('#nav').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k)navOpen[d.dataset.k]=d.open},true);
+$('#menuBtn').onclick=()=>$('#nav').classList.toggle('open');
+const applyFlags=()=>{app.classList.toggle('mem',st.mem);app.classList.toggle('noen',!st.en);$('#memBtn').setAttribute('aria-pressed',st.mem);$('#enBtn').setAttribute('aria-pressed',st.en)};
+$('#memBtn').onclick=()=>{st.mem=!st.mem;save();applyFlags();renderPage()};
+$('#enBtn').onclick=()=>{st.en=!st.en;save();applyFlags()};
+const onKey=e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
+document.addEventListener('keydown',onKey);
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- 動態示範（模擬器） ---------- */
+function openSim(id){
+ const url='sim.html?p='+encodeURIComponent(id);
+ if(pip){try{window.open(url+'&play=1','whackSim')}catch(e){}toast('動態示範開在另一個分頁');return}
+ const ov=$('#simov');ov.innerHTML=`<iframe src="${url}&embed=1" title="App Inventor 模擬器：${id}" allow="clipboard-write"></iframe>`;ov.classList.add('show');
+}
+function closeSim(){const ov=$('#simov');ov.classList.remove('show');ov.innerHTML=''}
+window.addEventListener('message',e=>{if(e.data&&e.data.sim==='close')closeSim()});
+
+/* ---------- 置頂浮動視窗 ---------- */
+let pip=null;const ph=document.getElementById('ph');
+function back(){document.body.appendChild(app);ph.classList.remove('show');pip=null;$('#floatBtn').textContent='📌 浮動'}
+$('#floatBtn').onclick=async()=>{
+ if(pip){pip.close();return}
+ let top=false;try{top=window.top===window}catch(e){}
+ if('documentPictureInPicture' in window&&top){
+  try{
+   pip=await documentPictureInPicture.requestWindow({width:440,height:740});
+   document.querySelectorAll('style,link[rel=stylesheet]').forEach(n=>pip.document.head.appendChild(n.cloneNode(true)));
+   pip.document.title='打地鼠助手';
+   const th=document.documentElement.dataset.theme;if(th)pip.document.documentElement.dataset.theme=th;
+   pip.document.body.appendChild(app);ph.classList.add('show');
+   pip.document.addEventListener('keydown',onKey);
+   pip.addEventListener('pagehide',back);
+   $('#floatBtn').textContent='↩ 收回';
+   return;
+  }catch(e){pip=null}
+ }
+ let w=null;try{w=window.open(location.href.split('#')[0],'whackHelper','width=440,height=740')}catch(e){}
+ toast(w?'已開成獨立小視窗。要「永遠在最上層」，請用電腦版 Chrome／Edge 直接開這個網頁再按浮動':'這裡不能開浮動視窗：請把網頁單獨開在 Chrome／Edge 分頁後再按');
+};
+
+applyFlags();renderPage();
+}
+</script>
+</body>
+</html>

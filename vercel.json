@@ -1,0 +1,11 @@
+{
+  "redirects": [
+    { "source": "/sim.html", "destination": "/game/whack-a-mole/sim.html", "permanent": false },
+    { "source": "/game", "destination": "/game/whack-a-mole/", "permanent": false },
+    { "source": "/game/", "destination": "/game/whack-a-mole/", "permanent": false },
+    { "source": "/life", "destination": "/life/home-helper/", "permanent": false },
+    { "source": "/life/", "destination": "/life/home-helper/", "permanent": false },
+    { "source": "/life/index.html", "destination": "/life/home-helper/", "permanent": false },
+    { "source": "/life/sim.html", "destination": "/life/home-helper/sim.html", "permanent": false }
+  ]
+}
