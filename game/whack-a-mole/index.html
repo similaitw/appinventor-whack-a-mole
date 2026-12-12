@@ -639,7 +639,7 @@ function renderPage(){
    h+=`<p class="why">先自己回答，再點題目看答案。答不出來的，回到那一節再看一次。</p>`+p.qa.map(q=>`<button class="qa"><div class="q">${q[0]}</div><div class="a">${q[1]}</div></button>`).join('');
   }else{
    h+=`<p class="why">${p.why}</p>`;
-   if(SIMP.has(p.id))h+=`<button class="simbtn" data-sim="${p.id}"><span class="ic">🎬</span><span><b>看動態示範</b><small>在模擬的 App Inventor 裡，游標一步一步拖積木、改屬性給你看；看完還能「換我做」自己練習</small></span></button>`;
+   if(SIMP.has(p.id))h+=`<button class="simbtn" data-sim="${p.id}"><span class="ic">🎬</span><span><b>看動態示範 🔊</b><small>在模擬的 App Inventor 裡，游標一步一步拖積木、改屬性，還有語音旁白講解；看完還能「換我做」自己練習</small></span></button>`;
    if(p.extra)h+=p.extra;
    h+=`<h3>操作步驟</h3><ol class="steps">${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`;
    if(p.type==='emoji')h+=`<div class="cp"><button class="btn" data-copy="🐭">複製 🐭 地鼠</button><button class="btn" data-copy="🕳️">複製 🕳️ 地洞</button></div>`;

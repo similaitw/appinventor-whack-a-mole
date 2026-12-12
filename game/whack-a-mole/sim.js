@@ -7,6 +7,7 @@
 const Q=new URLSearchParams(location.search);
 const EMBED=Q.has('embed');
 const $=s=>document.querySelector(s);
+const NR=window.Narrate||{say:()=>Promise.resolve(),stop(){},setOn(){},setSpeed(){},status:()=>'unsupported',onChange(){},on:false};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ============ 教學頁 ============ */
@@ -779,7 +780,7 @@ function replayTo(n){
  try{ws.clear();for(let i=0;i<n;i++){const a=ALL[i];if(a.k!=='page')runInst(a)}}finally{Blockly.Events.enable()}
  renderD();
 }
-async function waitIdle(){if(busy){abort=true;try{await busy}catch(e){}abort=false}}
+async function waitIdle(){NR.stop();if(busy){abort=true;try{await busy}catch(e){}abort=false}}
 function updUI(){
  const n=seg.acts.length;
  $('#capn').textContent=mode==='try'?'換我做':`動作 ${Math.min(ai+(playing?1:0),n)}／${n}`;
@@ -820,8 +821,9 @@ function focusStart(){
 }
 async function doOne(){
  const a=ALL[seg.acts[ai]];curFast=!!a.fast;
- setCap(autoSay(a));updUI();
- busy=(async()=>{if(!a.fast)await sleep(550);await run(a,false)})();
+ const cap=autoSay(a);setCap(cap);updUI();
+ const talk=a.fast?null:NR.say(a.v||cap);
+ busy=(async()=>{if(!a.fast)await sleep(550);await run(a,false);if(talk)await talk})();
  try{await busy}catch(e){console.error(e)}
  busy=null;clearRings();curFast=false;ai++;
  updUI();
@@ -829,6 +831,7 @@ async function doOne(){
 async function play(){
  if(playing)return;if(ai>=seg.acts.length){await openPage(pid,false)}
  playing=true;updUI();
+ if(ai===0&&NR.on){const g=pid;setCap(`這一頁：<b>${esc(PAGEINFO[pid][1])}</b>`);await NR.say(seg.intro||('這一頁，'+PAGEINFO[pid][1]));if(pid!==g||!playing){updUI();return}}
  while(playing&&ai<seg.acts.length&&!abort){await doOne();if(playing)await sleep(curFast?120:380)}
  playing=false;
  if(ai>=seg.acts.length)finish();
@@ -837,11 +840,24 @@ async function play(){
 function finish(){
  curShow(false);
  setCap(seg.tab==='blocks'?'這一頁示範完了！到 App Inventor 照著做；也可以按 <b>✋ 換我做</b> 先在這裡自己拼一次。':'這一頁示範完了！到 App Inventor 照著做，做完再按 <b>下一頁</b>。');
+ NR.say(seg.outro||(seg.tab==='blocks'?'這一頁示範完了。換你到 App Inventor 照著做，也可以先按換我做，在這裡自己拼一次。':'這一頁示範完了。換你到 App Inventor 照著做。'));
 }
-$('#play').onclick=()=>{if(playing){playing=false;updUI()}else play()};
+$('#play').onclick=()=>{if(playing){playing=false;NR.stop();updUI()}else play()};
 $('#one').onclick=async()=>{if(busy||ai>=seg.acts.length)return;await doOne();if(ai>=seg.acts.length)finish();updUI()};
 $('#restart').onclick=()=>openPage(pid,false);
-$('#spd').onclick=()=>{speed=speed===1?2:speed===2?.6:1;$('#spd').textContent=(speed===.6?'0.6':speed)+'×'};
+$('#spd').onclick=()=>{speed=speed===1?2:speed===2?.6:1;NR.setSpeed(speed);$('#spd').textContent=(speed===.6?'0.6':speed)+'×'};
+function sndUI(st){
+ const b=$('#snd');if(!b)return;
+ b.hidden=st==='unsupported';
+ b.textContent=st==='off'?'🔇':'🔊';
+ b.setAttribute('aria-pressed',st!=='off');
+ b.title=st==='off'?'語音旁白：關（按一下打開）':st==='novoice'?'這台電腦沒有中文語音，只顯示字幕':'語音旁白：開（按一下關掉）';
+ b.classList.toggle('warn',st==='novoice'||st==='blocked');
+ const n={novoice:'這台電腦找不到中文語音，只顯示字幕。',blocked:'先點一下畫面任何地方，就會有聲音。'}[st];
+ if(n&&!playing)setCap(undefined,n);
+}
+$('#snd').onclick=()=>{NR.setOn(!NR.on)};
+NR.onChange(sndUI);
 $('#prev').onclick=()=>{const k=ORDER.indexOf(pid);if(k>0)openPage(ORDER[k-1],true)};
 $('#next').onclick=()=>{const k=ORDER.indexOf(pid);if(k<ORDER.length-1)openPage(ORDER[k+1],true)};
 $('#psel').innerHTML=ORDER.map(id=>`<option value="${id}">${id} ${PAGEINFO[id][1]}</option>`).join('');
@@ -888,6 +904,7 @@ $('#check').onclick=check;
 renderPal();initBlockly();dReset();renderD();
 window.addEventListener('resize',()=>{Blockly.svgResize(ws);clearRings()});
 const start=Q.get('p');
+NR.setSpeed(speed);sndUI(NR.status());
 openPage(ORDER.includes(start)?start:ORDER[0],EMBED||Q.has('play'));
 window.SIM={ALL,SEG,openPage,get ws(){return ws}};
 })();
