@@ -13,7 +13,10 @@ window.Narrate=(()=>{
  const keep=[];// Chrome 會把沒被參照的 utterance 回收，導致 onend 不觸發
  const subs=[];
 
- /* 挑聲音：台灣國語優先，自然語音（Edge Online／Natural）最好 */
+ /* 挑聲音：台灣國語男聲優先。
+  * 男聲：Edge 的「雲哲 YunJhe」自然語音最好，其次 Windows 內建「志偉 Zhiwei」。
+  * Chrome／Chromebook 的 Google 國語只有女聲，找不到男聲時才用女聲。 */
+ const MALE=/YunJhe|Yunjhe|Zhiwei|志偉|雲哲|Yunxi|Yunyang|Yunjian|Kangkang|Male|男/i;
  function score(v){
   const l=(v.lang||'').toLowerCase().replace('_','-'),n=v.name||'';
   let s=0;
@@ -22,8 +25,8 @@ window.Narrate=(()=>{
   else if(l==='zh-cn'||l.startsWith('zh-hans'))s=40;
   else if(l.startsWith('zh')&&!/hk|yue/.test(l))s=30;
   else return -1;
+  if(MALE.test(n))s+=s>=70?120:25;// 台灣男聲最優先；大陸男聲不會勝過台灣女聲
   if(/Natural|Online|Neural/i.test(n))s+=20;
-  if(/HsiaoChen|HsiaoYu|Yating|Hanhan|Meijia|美佳|國語/i.test(n))s+=8;
   if(v.localService===false)s+=2;
   return s;
  }
@@ -107,5 +110,6 @@ window.Narrate=(()=>{
  }
  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true}));
  addEventListener('pagehide',stop);
- return {say,stop,setOn,setSpeed,status,onChange,addDict,toSpeech,get on(){return on},get voice(){return voice}};
+ function isMale(){return !!voice&&MALE.test(voice.name||'')}
+ return {say,stop,setOn,setSpeed,status,onChange,addDict,toSpeech,isMale,get on(){return on},get voice(){return voice}};
 })();

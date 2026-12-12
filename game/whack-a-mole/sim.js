@@ -819,11 +819,23 @@ function focusStart(){
   if(p){const v=viewRect();centerTo(p[0]+v.width*.3,p[1]+v.height*.3)}
  }catch(e){}
 }
+/* 旁白：有旁白稿（narration.js）就照稿唸，沒寫的動作不講話；沒有稿就唸字幕。
+ * 講話跟動畫同時進行；下一句要講之前，先等上一句講完。 */
+const SCRIPT=window.NARRATION||{};
+let talking=null;
+function speak(t){talking=NR.say(t);return talking}
+function lineOf(k,a,cap){const sc=SCRIPT[pid];if(sc)return (sc.steps&&sc.steps[k])||'';return a.fast?'':cap}
 async function doOne(){
- const a=ALL[seg.acts[ai]];curFast=!!a.fast;
- const cap=autoSay(a);setCap(cap);updUI();
- const talk=a.fast?null:NR.say(a.v||cap);
- busy=(async()=>{if(!a.fast)await sleep(550);await run(a,false);if(talk)await talk})();
+ const k=ai,a=ALL[seg.acts[ai]];
+ const cap=autoSay(a),line=lineOf(k,a,cap);
+ busy=(async()=>{
+  if(line&&talking)await talking;
+  if(abort)return;
+  curFast=!!a.fast;setCap(cap);updUI();
+  if(line)speak(line);
+  if(!a.fast)await sleep(550);
+  await run(a,false);
+ })();
  try{await busy}catch(e){console.error(e)}
  busy=null;clearRings();curFast=false;ai++;
  updUI();
@@ -831,16 +843,18 @@ async function doOne(){
 async function play(){
  if(playing)return;if(ai>=seg.acts.length){await openPage(pid,false)}
  playing=true;updUI();
- if(ai===0&&NR.on){const g=pid;setCap(`這一頁：<b>${esc(PAGEINFO[pid][1])}</b>`);await NR.say(seg.intro||('這一頁，'+PAGEINFO[pid][1]));if(pid!==g||!playing){updUI();return}}
+ if(ai===0&&NR.on){setCap(`這一頁：<b>${esc(PAGEINFO[pid][1])}</b>`);speak((SCRIPT[pid]&&SCRIPT[pid].intro)||('這一頁，'+PAGEINFO[pid][1]))}
  while(playing&&ai<seg.acts.length&&!abort){await doOne();if(playing)await sleep(curFast?120:380)}
  playing=false;
  if(ai>=seg.acts.length)finish();
  updUI();
 }
-function finish(){
+async function finish(){
+ const g=pid;if(talking)await talking;if(pid!==g||ai<seg.acts.length)return;
  curShow(false);
  setCap(seg.tab==='blocks'?'這一頁示範完了！到 App Inventor 照著做；也可以按 <b>✋ 換我做</b> 先在這裡自己拼一次。':'這一頁示範完了！到 App Inventor 照著做，做完再按 <b>下一頁</b>。');
- NR.say(seg.outro||(seg.tab==='blocks'?'這一頁示範完了。換你到 App Inventor 照著做，也可以先按換我做，在這裡自己拼一次。':'這一頁示範完了。換你到 App Inventor 照著做。'));
+ const sc=SCRIPT[pid];
+ speak((sc&&sc.outro)||(seg.tab==='blocks'?'這一頁示範完了。換你到 App Inventor 照著做，也可以先按換我做，在這裡自己拼一次。':'這一頁示範完了。換你到 App Inventor 照著做。'));
 }
 $('#play').onclick=()=>{if(playing){playing=false;NR.stop();updUI()}else play()};
 $('#one').onclick=async()=>{if(busy||ai>=seg.acts.length)return;await doOne();if(ai>=seg.acts.length)finish();updUI()};
@@ -851,7 +865,7 @@ function sndUI(st){
  b.hidden=st==='unsupported';
  b.textContent=st==='off'?'🔇':'🔊';
  b.setAttribute('aria-pressed',st!=='off');
- b.title=st==='off'?'語音旁白：關（按一下打開）':st==='novoice'?'這台電腦沒有中文語音，只顯示字幕':'語音旁白：開（按一下關掉）';
+ b.title=st==='off'?'語音旁白：關（按一下打開）':st==='novoice'?'這台電腦沒有中文語音，只顯示字幕':'語音旁白：開（按一下關掉）'+(NR.voice?'\n聲音：'+NR.voice.name+(NR.isMale&&!NR.isMale()?'\n這台電腦沒有男聲，用 Edge 瀏覽器可以聽到男聲':''):'');
  b.classList.toggle('warn',st==='novoice'||st==='blocked');
  const n={novoice:'這台電腦找不到中文語音，只顯示字幕。',blocked:'先點一下畫面任何地方，就會有聲音。'}[st];
  if(n&&!playing)setCap(undefined,n);
@@ -906,5 +920,5 @@ window.addEventListener('resize',()=>{Blockly.svgResize(ws);clearRings()});
 const start=Q.get('p');
 NR.setSpeed(speed);sndUI(NR.status());
 openPage(ORDER.includes(start)?start:ORDER[0],EMBED||Q.has('play'));
-window.SIM={ALL,SEG,openPage,get ws(){return ws}};
+window.SIM={ALL,SEG,ORDER,openPage,autoSay,replayTo,get ws(){return ws}};
 })();
