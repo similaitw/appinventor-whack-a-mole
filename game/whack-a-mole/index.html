@@ -602,6 +602,7 @@ function overview(){
  const stops=[['A','想','畫流程圖'],['B','擺','擺九宮格'],['C','抽','每秒抽'],['D','打','打中加分'],['E','停','開始倒數'],['F','升','進階 V2']];
  return `<p class="crumb"><a href="../../" style="color:inherit">首頁</a>　›　APP 遊戲組　›　打地鼠</p><h2>打地鼠六個字：想、擺、抽、打、停、升</h2>
  <div class="hero"><div><p class="why" style="margin:0">先<b>想</b>好流程圖，<b>擺</b>出九宮格，計時器每秒<b>抽</b>一隻地鼠，玩家<b>打</b>中加分，時間到就<b>停</b>，最後<b>升</b>級成好幾隻同時出現的 V2。每一站拆成 A1-1、A1-2…一頁只學一件事。</p></div>${PHONE(7)}</div>
+ <button class="simbtn autobtn" data-sim="B1-1" data-chain="all"><span class="ic">🎧</span><span><b>全自動語音教學 🔊</b><small>按一次播放，從 B1-1 一路講到 F3-3，畫面和積木都會自己動，中間不用再點</small></span></button>
  <div class="road">${stops.map(s=>`<button class="stn s${s[0]}" data-jump="${s[0]}"><span class="lt">${s[0]}</span><b>${s[1]}</b><small>${s[2]}</small></button>`).join('')}</div>
  <h3>整個遊戲只有四個「當…就…」</h3>
  <div class="whens">
@@ -754,7 +755,7 @@ app.addEventListener('click',async e=>{
  const j=t.closest('[data-jump]');if(j){flushTime();st.filter=j.dataset.jump;st.i=PAGES.findIndex(p=>p.s===j.dataset.jump);save();renderPage();return}
  const qa=t.closest('.qa');if(qa)return qa.classList.toggle('open');
  const bl=t.closest('.blocks');if(bl&&st.mem)return bl.classList.add('reveal');
- const sm=t.closest('[data-sim]');if(sm)return openSim(sm.dataset.sim,!!sm.dataset.chain);
+ const sm=t.closest('[data-sim]');if(sm)return openSim(sm.dataset.sim,sm.dataset.chain);
  const cp=t.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast('已複製 '+cp.dataset.copy)}catch(err){toast('無法自動複製，請直接選取：'+cp.dataset.copy)}return}
  const ac=t.closest('[data-act]');if(ac){const a=ac.dataset.act;if(a==='cls'){const v=($('#clsIn').value||'').trim().slice(0,12),n=($('#seatIn').value||'').trim();if(v&&!/^[A-Za-z0-9\u4e00-\u9fff_-]+$/.test(v)){toast('班級只能用數字、英文或中文');return}if(n&&!(+n>=1&&+n<=99&&/^\d+$/.test(n))){toast('座號請填 1～99 的數字');return}st.cls=v;st.seat=n?+n:'';save();toast(v?'班級 '+v+(n?'、座號 '+n:''):'已清除');syncMsg='';renderRecord();scheduleSync();return}if(a==='sync')doSync();if(a==='logout')logout();if(a==='copy'){try{await navigator.clipboard.writeText(recordText());toast('已複製，可以貼到 Classroom')}catch(err){toast('無法自動複製')}}if(a==='clear'){if(st.clearAsk){st.done={};st.time={};st.rec={};st.events=[];st.clearAsk=false;save();toast('已清除這台電腦的紀錄')}else st.clearAsk=true;renderRecord()}return}
  const dl=t.closest('[data-dl]');if(dl){const a=document.createElement('a');a.href=IMG[dl.dataset.dl];a.download=dl.dataset.dl+'.png';document.body.appendChild(a);a.click();a.remove();toast('已嘗試下載；沒反應就對圖片按右鍵另存');}
@@ -773,7 +774,7 @@ let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add(
 
 /* ---------- 動態示範（模擬器） ---------- */
 function openSim(id,chain){
- const url='sim.html?p='+encodeURIComponent(id)+(chain?'&chain=1':'');
+ const url='sim.html?p='+encodeURIComponent(id)+(chain?'&chain='+chain:'');
  if(pip){try{window.open(url+'&play=1','whackSim')}catch(e){}toast('動態示範開在另一個分頁');return}
  const ov=$('#simov');ov.innerHTML=`<iframe src="${url}&embed=1" title="App Inventor 模擬器：${id}" allow="clipboard-write"></iframe>`;ov.classList.add('show');
 }

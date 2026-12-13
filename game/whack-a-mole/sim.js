@@ -6,7 +6,9 @@
 (()=>{
 const Q=new URLSearchParams(location.search);
 const EMBED=Q.has('embed');
-let chainOn=Q.has('chain');
+/* 連播：false＝關、'stn'＝播到這一站結束、'all'＝全自動，一路播到最後一頁 */
+let chainOn=Q.get('chain')==='all'?'all':Q.has('chain')?'stn':false;
+const STN={B:'B 站，擺，擺出九宮格',C:'C 站，抽，每秒抽一隻地鼠',D:'D 站，打，打中加分',E:'E 站，停，開始與倒數',F:'F 站，升，進階版'};
 const $=s=>document.querySelector(s);
 const NR=window.Narrate||{say:()=>Object.assign(Promise.resolve(),{started:Promise.resolve()}),stop(){},setOn(){},setSpeed(){},status:()=>'unsupported',onChange(){},on:false};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -801,7 +803,7 @@ async function openPage(id,autoplay){
  const[s,t]=PAGEINFO[id];document.documentElement.style.setProperty('--sc',getComputedStyle(document.documentElement).getPropertyValue('--s'+s));
  $('#lesson').style.setProperty('--sc',`var(--s${s})`);
  $('#pid').textContent=id;$('#ptitle').textContent=t;$('#psel').value=id;document.title=id+' '+t+'｜App Inventor 模擬器';
- try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':'')+(chainOn?'&chain=1':''))}catch(e){}
+ try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':'')+chainQ())}catch(e){}
  const v2=ORDER.indexOf(id)>=ORDER.indexOf(V2START);if(v2!==tbV2){tbV2=v2;ws.updateToolbox(toolboxDef(v2))}
  replayTo(seg.start);
  setTab(seg.tab);
@@ -864,6 +866,19 @@ async function finish(){
   await sleep(1500);if(pid===g&&chainOn&&!playing&&!busy)openPage(nx,true);
   return;
  }
+ /* 全自動：換站時說一句過場，再接下一站 */
+ if(chainOn==='all'&&nx){
+  const s=PAGEINFO[nx][0];
+  setCap(`${esc(PAGEINFO[pid][0])} 站完成！接下來：<b>${esc(STN[s]||s+' 站')}</b>`);
+  await speak(`${PAGEINFO[pid][0]} 站完成了。接下來是${STN[s]||s+' 站'}。`);
+  await sleep(1200);if(pid===g&&chainOn==='all'&&!playing&&!busy)openPage(nx,true);
+  return;
+ }
+ if(chainOn==='all'&&!nx){
+  setCap('🎉 全部播完了！打地鼠從頭到尾都做完了。');
+  speak((SCRIPT[pid]&&SCRIPT[pid].outro)||'全部完成了！');
+  return;
+ }
  setCap(seg.tab==='blocks'?'這一頁示範完了！到 App Inventor 照著做；也可以按 <b>✋ 換我做</b> 先在這裡自己拼一次。':'這一頁示範完了！到 App Inventor 照著做，做完再按 <b>下一頁</b>。');
  const sc=SCRIPT[pid];
  speak((sc&&sc.outro)||(seg.tab==='blocks'?'這一頁示範完了。換你到 App Inventor 照著做，也可以先按換我做，在這裡自己拼一次。':'這一頁示範完了。換你到 App Inventor 照著做。'));
@@ -882,8 +897,9 @@ function sndUI(st){
  const n={novoice:'這台電腦找不到中文語音，只顯示字幕。',blocked:'先點一下畫面任何地方，就會有聲音。'}[st];
  if(n&&!playing)setCap(undefined,n);
 }
-function chainUI(){const b=$('#chn');b.setAttribute('aria-pressed',chainOn);b.title=chainOn?'連播：開，播完自動接下一頁直到這一站結束（按一下關掉）':'連播：關（按一下打開，播完自動接下一頁直到這一站結束）'}
-$('#chn').onclick=()=>{chainOn=!chainOn;chainUI();try{history.replaceState(null,'',location.pathname+'?p='+pid+(EMBED?'&embed=1':'')+(chainOn?'&chain=1':''))}catch(e){}};
+function chainUI(){const b=$('#chn');b.setAttribute('aria-pressed',!!chainOn);b.textContent=chainOn==='all'?'⏩ 全自動':chainOn?'⏩ 連播本站':'⏩ 連播';b.title=chainOn==='all'?'全自動：一路播到最後一頁（按一下關掉）':chainOn?'連播：播完自動接下一頁，到這一站結束（再按一下變全自動）':'連播：關（按一下打開）'}
+function chainQ(){return chainOn==='all'?'&chain=all':chainOn?'&chain=1':''}
+$('#chn').onclick=()=>{chainOn=chainOn==='all'?false:chainOn?'all':'stn';chainUI();try{history.replaceState(null,'',location.pathname+'?p='+pid+(EMBED?'&embed=1':'')+chainQ())}catch(e){}};
 chainUI();
 $('#snd').onclick=()=>{NR.setOn(!NR.on)};
 NR.onChange(sndUI);
@@ -934,6 +950,6 @@ renderPal();initBlockly();dReset();renderD();
 window.addEventListener('resize',()=>{Blockly.svgResize(ws);clearRings()});
 const start=Q.get('p');
 NR.setSpeed(speed);sndUI(NR.status());
-openPage(ORDER.includes(start)?start:ORDER[0],EMBED||Q.has('play')||chainOn);
+openPage(ORDER.includes(start)?start:ORDER[0],chainOn!=='all'&&(EMBED||Q.has('play')||!!chainOn)).then(()=>{if(chainOn==='all')setCap('🎧 全自動語音教學：按 <b>▶ 播放</b> 開始，從頭講到尾，中間不用再點。','建議戴耳機；可以隨時按暫停。')});
 window.SIM={ALL,SEG,ORDER,openPage,autoSay,replayTo,get ws(){return ws}};
 })();
