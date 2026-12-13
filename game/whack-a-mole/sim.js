@@ -6,6 +6,7 @@
 (()=>{
 const Q=new URLSearchParams(location.search);
 const EMBED=Q.has('embed');
+let chainOn=Q.has('chain');
 const $=s=>document.querySelector(s);
 const NR=window.Narrate||{say:()=>Promise.resolve(),stop(){},setOn(){},setSpeed(){},status:()=>'unsupported',onChange(){},on:false};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -800,7 +801,7 @@ async function openPage(id,autoplay){
  const[s,t]=PAGEINFO[id];document.documentElement.style.setProperty('--sc',getComputedStyle(document.documentElement).getPropertyValue('--s'+s));
  $('#lesson').style.setProperty('--sc',`var(--s${s})`);
  $('#pid').textContent=id;$('#ptitle').textContent=t;$('#psel').value=id;document.title=id+' '+t+'｜App Inventor 模擬器';
- try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':''))}catch(e){}
+ try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':'')+(chainOn?'&chain=1':''))}catch(e){}
  const v2=ORDER.indexOf(id)>=ORDER.indexOf(V2START);if(v2!==tbV2){tbV2=v2;ws.updateToolbox(toolboxDef(v2))}
  replayTo(seg.start);
  setTab(seg.tab);
@@ -852,6 +853,13 @@ async function play(){
 async function finish(){
  const g=pid;if(talking)await talking;if(pid!==g||ai<seg.acts.length)return;
  curShow(false);
+ /* 連播：同一站還有下一頁就直接接著播，不唸收尾 */
+ const nx=ORDER[ORDER.indexOf(pid)+1];
+ if(chainOn&&nx&&PAGEINFO[nx][0]===PAGEINFO[pid][0]){
+  setCap(`接著看下一頁：<b>${esc(nx)} ${esc(PAGEINFO[nx][1])}</b>`);
+  await sleep(1500);if(pid===g&&chainOn&&!playing&&!busy)openPage(nx,true);
+  return;
+ }
  setCap(seg.tab==='blocks'?'這一頁示範完了！到 App Inventor 照著做；也可以按 <b>✋ 換我做</b> 先在這裡自己拼一次。':'這一頁示範完了！到 App Inventor 照著做，做完再按 <b>下一頁</b>。');
  const sc=SCRIPT[pid];
  speak((sc&&sc.outro)||(seg.tab==='blocks'?'這一頁示範完了。換你到 App Inventor 照著做，也可以先按換我做，在這裡自己拼一次。':'這一頁示範完了。換你到 App Inventor 照著做。'));
@@ -870,6 +878,9 @@ function sndUI(st){
  const n={novoice:'這台電腦找不到中文語音，只顯示字幕。',blocked:'先點一下畫面任何地方，就會有聲音。'}[st];
  if(n&&!playing)setCap(undefined,n);
 }
+function chainUI(){const b=$('#chn');b.setAttribute('aria-pressed',chainOn);b.title=chainOn?'連播：開，播完自動接下一頁直到這一站結束（按一下關掉）':'連播：關（按一下打開，播完自動接下一頁直到這一站結束）'}
+$('#chn').onclick=()=>{chainOn=!chainOn;chainUI();try{history.replaceState(null,'',location.pathname+'?p='+pid+(EMBED?'&embed=1':'')+(chainOn?'&chain=1':''))}catch(e){}};
+chainUI();
 $('#snd').onclick=()=>{NR.setOn(!NR.on)};
 NR.onChange(sndUI);
 $('#prev').onclick=()=>{const k=ORDER.indexOf(pid);if(k>0)openPage(ORDER[k-1],true)};
@@ -919,6 +930,6 @@ renderPal();initBlockly();dReset();renderD();
 window.addEventListener('resize',()=>{Blockly.svgResize(ws);clearRings()});
 const start=Q.get('p');
 NR.setSpeed(speed);sndUI(NR.status());
-openPage(ORDER.includes(start)?start:ORDER[0],EMBED||Q.has('play'));
+openPage(ORDER.includes(start)?start:ORDER[0],EMBED||Q.has('play')||chainOn);
 window.SIM={ALL,SEG,ORDER,openPage,autoSay,replayTo,get ws(){return ws}};
 })();
