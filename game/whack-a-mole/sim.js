@@ -8,7 +8,7 @@ const Q=new URLSearchParams(location.search);
 const EMBED=Q.has('embed');
 let chainOn=Q.has('chain');
 const $=s=>document.querySelector(s);
-const NR=window.Narrate||{say:()=>Promise.resolve(),stop(){},setOn(){},setSpeed(){},status:()=>'unsupported',onChange(){},on:false};
+const NR=window.Narrate||{say:()=>Object.assign(Promise.resolve(),{started:Promise.resolve()}),stop(){},setOn(){},setSpeed(){},status:()=>'unsupported',onChange(){},on:false};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ============ 教學頁 ============ */
@@ -830,12 +830,16 @@ async function doOne(){
  const k=ai,a=ALL[seg.acts[ai]];
  const cap=autoSay(a),line=lineOf(k,a,cap);
  busy=(async()=>{
-  if(line&&talking)await talking;
+  if(talking)await talking;// 上一句（或開場白）講完才開始
   if(abort)return;
   curFast=!!a.fast;setCap(cap);updUI();
-  if(line)speak(line);
-  if(!a.fast)await sleep(550);
+  if(line){
+   const t=speak(line);
+   await Promise.race([t.started,sleep(2500)]);// 等聲音真的出來再動，線上語音會慢半拍
+   await sleep(250);
+  }else if(!a.fast)await sleep(550);
   await run(a,false);
+  if(talking)await talking;// 這一句講完才走下一步
  })();
  try{await busy}catch(e){console.error(e)}
  busy=null;clearRings();curFast=false;ai++;

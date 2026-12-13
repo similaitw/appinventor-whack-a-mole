@@ -61,39 +61,49 @@ window.Narrate=(()=>{
   DICT.forEach(([re,to])=>{t=t.replace(re,to)});
   return t.replace(/\s+/g,' ').trim();
  }
- /* Chrome 唸太長會被截斷，所以切成一句一句 */
+ /* Chrome 一次唸太長（約 15 秒）會被截斷，所以超過 80 字才在句號處切開；
+  * 短句合在一起唸，句子之間才不會頓一下 */
  function split(t){
-  const out=[];
+  const out=[];let cur='';
   t.split(/(?<=[。！？；!?;])/).forEach(s=>{
    s=s.trim();if(!s)return;
-   while(s.length>60){let k=s.lastIndexOf('，',60);if(k<20)k=60;out.push(s.slice(0,k+1));s=s.slice(k+1)}
-   if(s)out.push(s);
+   while(s.length>80){let k=s.lastIndexOf('，',80);if(k<20)k=80;if(cur){out.push(cur);cur=''}out.push(s.slice(0,k+1));s=s.slice(k+1)}
+   if(cur&&cur.length+s.length>80){out.push(cur);cur=''}
+   cur+=s;
   });
+  if(cur)out.push(cur);
   return out;
  }
- function one(text,g){
+ function one(text,g,st){
   return new Promise(res=>{
    if(g!==gen)return res();
    const u=new SpeechSynthesisUtterance(text);
    u.lang=voice?voice.lang:'zh-TW';if(voice)u.voice=voice;
    u.rate=Math.max(.5,Math.min(2,rate));u.pitch=1;
    let done=false;
-   const fin=()=>{if(done)return;done=true;clearTimeout(tm);const i=keep.indexOf(u);if(i>=0)keep.splice(i,1);res()};
+   const fin=()=>{if(done)return;done=true;if(st)st();clearTimeout(tm);const i=keep.indexOf(u);if(i>=0)keep.splice(i,1);res()};
    // 保險：onend 沒觸發時依字數估時間
    const tm=setTimeout(fin,(text.length*330/u.rate)+4000);
    u.onend=fin;
    u.onerror=e=>{if(e&&e.error==='not-allowed'){blocked=true;emit()}fin()};
-   u.onstart=()=>{if(blocked){blocked=false;emit()}};
+   u.onstart=()=>{if(blocked){blocked=false;emit()}if(st)st()};
    keep.push(u);
    syn.speak(u);
   });
  }
- async function say(html){
-  if(!OK||!on||!voice)return;
-  const t=toSpeech(html);if(!t)return;
-  stop();// 新的一句取代還沒唸完的舊句
-  const g=gen;
-  for(const s of split(t)){if(g!==gen)return;await one(s,g)}
+ /* say() 回傳的 Promise 唸完才結束；.started 在聲音真的出來時結束（線上語音會慢半拍），
+  * 動畫等 started 再開始，才不會畫面跑在聲音前面 */
+ function say(html){
+  let st;const started=new Promise(r=>{st=r});
+  const p=(async()=>{
+   if(!OK||!on||!voice)return;
+   const t=toSpeech(html);if(!t)return;
+   stop();// 新的一句取代還沒唸完的舊句
+   const g=gen;let first=true;
+   for(const s of split(t)){if(g!==gen)return;await one(s,g,first?st:null);first=false}
+  })().finally(()=>st());
+  p.started=started;
+  return p;
  }
  function stop(){gen++;if(OK){try{syn.cancel()}catch(e){}}}
  function setOn(v){on=!!v;try{localStorage.setItem(LS,on?'1':'0')}catch(e){}if(!on)stop();emit()}
