@@ -42,7 +42,7 @@ window.Narrate=(()=>{
  const DICT=[
   [/→|➜|⇒/g,'，'],[/[‧・]/g,' '],
   [/\bCtrl\b/g,'Control'],[/\bCmd\b/g,'Command'],
-  [/\bTinyDB\b/g,'Tiny D B'],[/\bListView\b/g,'List View'],
+  [/TinyDB/g,'Tiny D B '],[/\bListView\b/g,'List View'],
   [/\bV2\b/g,'V 2'],
   [/(\d)\s*×\s*(\d)/g,'$1乘$2'],[/×\s*(\d+)/g,'$1 個'],
   [/=/g,' 等於 '],[/≠/g,'不等於'],[/≥/g,'大於等於'],[/≤/g,'小於等於'],
