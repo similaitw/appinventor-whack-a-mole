@@ -6,7 +6,11 @@
 (()=>{
 const Q=new URLSearchParams(location.search);
 const EMBED=Q.has('embed');
+/* 連播：false＝關、'stn'＝播到這一站結束、'all'＝全自動，一路播到最後一頁 */
+let chainOn=Q.get('chain')==='all'?'all':Q.has('chain')?'stn':false;
+const STN={B:'B 站，開，主畫面開門',C:'C 站，喝，喝水記錄',D:'D 站，泡，泡麵計時器',E:'E 站，抽，今日小任務',F:'F 站，買，待買清單'};
 const $=s=>document.querySelector(s);
+const NR=window.Narrate||{say:()=>Object.assign(Promise.resolve(),{started:Promise.resolve()}),stop(){},setOn(){},setSpeed(){},status:()=>'unsupported',onChange(){},on:false};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ============ 教學頁 ============ */
@@ -834,7 +838,7 @@ function replayTo(n){
  try{ws.clear();for(let i=0;i<n;i++){const a=ALL[i];if(a.k!=='page'&&a.scr===SCR)runInst(a)}}finally{Blockly.Events.enable()}
  renderD();
 }
-async function waitIdle(){if(busy){abort=true;try{await busy}catch(e){}abort=false}}
+async function waitIdle(){NR.stop();if(busy){abort=true;try{await busy}catch(e){}abort=false}}
 function updUI(){
  const n=seg.acts.length;
  $('#capn').textContent=mode==='try'?'換我做':`動作 ${Math.min(ai+(playing?1:0),n)}／${n}`;
@@ -854,7 +858,7 @@ async function openPage(id,autoplay){
  const[s,t]=PAGEINFO[id];document.documentElement.style.setProperty('--sc',getComputedStyle(document.documentElement).getPropertyValue('--s'+s));
  $('#lesson').style.setProperty('--sc',`var(--s${s})`);
  $('#pid').textContent=id;$('#ptitle').textContent=t;$('#psel').value=id;document.title=id+' '+t+'｜App Inventor 模擬器';
- try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':''))}catch(e){}
+ try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':'')+chainQ())}catch(e){}
  if(seg.scr!==tbScr){tbScr=seg.scr;ws.updateToolbox(toolboxDef(seg.scr))}
  replayTo(seg.start);
  setTab(seg.tab);
@@ -873,10 +877,27 @@ function focusStart(){
   if(p){const v=viewRect();centerTo(p[0]+v.width*.3,p[1]+v.height*.3)}
  }catch(e){}
 }
+/* 旁白：有旁白稿（narration.js）就照稿唸，沒寫的動作不講話；沒有稿就唸字幕。
+ * 講話跟動畫同時進行；下一句要講之前，先等上一句講完。 */
+const SCRIPT=window.NARRATION||{};
+let talking=null;
+function speak(t){talking=NR.say(t);return talking}
+function lineOf(k,a,cap){const sc=SCRIPT[pid];if(sc)return (sc.steps&&sc.steps[k])||'';return a.fast?'':cap}
 async function doOne(){
- const a=ALL[seg.acts[ai]];curFast=!!a.fast;
- setCap(autoSay(a));updUI();
- busy=(async()=>{if(!a.fast)await sleep(550);await run(a,false)})();
+ const k=ai,a=ALL[seg.acts[ai]];
+ const cap=autoSay(a),line=lineOf(k,a,cap);
+ busy=(async()=>{
+  if(talking)await talking;// 上一句（或開場白）講完才開始
+  if(abort)return;
+  curFast=!!a.fast;setCap(cap);updUI();
+  if(line){
+   const t=speak(line);
+   await Promise.race([t.started,sleep(2500)]);// 等聲音真的出來再動，線上語音會慢半拍
+   await sleep(250);
+  }else if(!a.fast)await sleep(550);
+  await run(a,false);
+  if(talking)await talking;// 這一句講完才走下一步
+ })();
  try{await busy}catch(e){console.error(e)}
  busy=null;clearRings();curFast=false;ai++;
  updUI();
@@ -884,19 +905,62 @@ async function doOne(){
 async function play(){
  if(playing)return;if(ai>=seg.acts.length){await openPage(pid,false)}
  playing=true;updUI();
+ if(ai===0&&NR.on){setCap(`這一頁：<b>${esc(PAGEINFO[pid][1])}</b>`);speak((SCRIPT[pid]&&SCRIPT[pid].intro)||('這一頁，'+PAGEINFO[pid][1]))}
  while(playing&&ai<seg.acts.length&&!abort){await doOne();if(playing)await sleep(curFast?120:380)}
  playing=false;
  if(ai>=seg.acts.length)finish();
  updUI();
 }
-function finish(){
+function stnLine(id,nx){const s=PAGEINFO[nx][0];return `${PAGEINFO[id][0]} 站完成了。接下來是${STN[s]||s+' 站'}。`}
+/* 所有會唸的句子（產生音檔用：tools/gen-audio） */
+function allLines(){const L=[];ORDER.forEach((id,i)=>{const sc=SCRIPT[id];if(sc){if(sc.intro)L.push(sc.intro);Object.values(sc.steps||{}).forEach(v=>{if(v)L.push(v)});if(sc.outro)L.push(sc.outro)}const nx=ORDER[i+1];if(nx&&PAGEINFO[nx][0]!==PAGEINFO[id][0])L.push(stnLine(id,nx))});return L}
+async function finish(){
+ const g=pid;if(talking)await talking;if(pid!==g||ai<seg.acts.length)return;
  curShow(false);
+ /* 連播：同一站還有下一頁就直接接著播，不唸收尾 */
+ const nx=ORDER[ORDER.indexOf(pid)+1];
+ if(chainOn&&nx&&PAGEINFO[nx][0]===PAGEINFO[pid][0]){
+  setCap(`接著看下一頁：<b>${esc(nx)} ${esc(PAGEINFO[nx][1])}</b>`);
+  await sleep(1500);if(pid===g&&chainOn&&!playing&&!busy)openPage(nx,true);
+  return;
+ }
+ /* 全自動：換站時說一句過場，再接下一站 */
+ if(chainOn==='all'&&nx){
+  const s=PAGEINFO[nx][0];
+  setCap(`${esc(PAGEINFO[pid][0])} 站完成！接下來：<b>${esc(STN[s]||s+' 站')}</b>`);
+  await speak(stnLine(pid,nx));
+  await sleep(1200);if(pid===g&&chainOn==='all'&&!playing&&!busy)openPage(nx,true);
+  return;
+ }
+ if(chainOn==='all'&&!nx){
+  setCap('🎉 全部播完了！居家小管家五個畫面都做完了。');
+  speak((SCRIPT[pid]&&SCRIPT[pid].outro)||'全部完成了！');
+  return;
+ }
  setCap(seg.tab==='blocks'?'這一頁示範完了！到 App Inventor 照著做；也可以按 <b>✋ 換我做</b> 先在這裡自己拼一次。':'這一頁示範完了！到 App Inventor 照著做，做完再按 <b>下一頁</b>。');
+ const sc=SCRIPT[pid];
+ speak((sc&&sc.outro)||(seg.tab==='blocks'?'這一頁示範完了。換你到 App Inventor 照著做，也可以先按換我做，在這裡自己拼一次。':'這一頁示範完了。換你到 App Inventor 照著做。'));
 }
-$('#play').onclick=()=>{if(playing){playing=false;updUI()}else play()};
+$('#play').onclick=()=>{if(playing){playing=false;NR.stop();updUI()}else play()};
 $('#one').onclick=async()=>{if(busy||ai>=seg.acts.length)return;await doOne();if(ai>=seg.acts.length)finish();updUI()};
 $('#restart').onclick=()=>openPage(pid,false);
-$('#spd').onclick=()=>{speed=speed===1?2:speed===2?.6:1;$('#spd').textContent=(speed===.6?'0.6':speed)+'×'};
+$('#spd').onclick=()=>{speed=speed===1?2:speed===2?.6:1;NR.setSpeed(speed);$('#spd').textContent=(speed===.6?'0.6':speed)+'×'};
+function sndUI(st){
+ const b=$('#snd');if(!b)return;
+ b.hidden=st==='unsupported';
+ b.textContent=st==='off'?'🔇':'🔊';
+ b.setAttribute('aria-pressed',st!=='off');
+ b.title=st==='off'?'語音旁白：關（按一下打開）':st==='novoice'?'這台電腦沒有中文語音，只顯示字幕':'語音旁白：開（按一下關掉）'+(NR.audioVoice?'\n聲音：雲哲（預先產生的音檔）':NR.voice?'\n聲音：'+NR.voice.name+(NR.isMale&&!NR.isMale()?'\n這台電腦沒有男聲，用 Edge 瀏覽器可以聽到男聲':''):'');
+ b.classList.toggle('warn',st==='novoice'||st==='blocked');
+ const n={novoice:'這台電腦找不到中文語音，只顯示字幕。',blocked:'先點一下畫面任何地方，就會有聲音。'}[st];
+ if(n&&!playing)setCap(undefined,n);
+}
+function chainUI(){const b=$('#chn');b.setAttribute('aria-pressed',!!chainOn);b.textContent=chainOn==='all'?'⏩ 全自動':chainOn?'⏩ 連播本站':'⏩ 連播';b.title=chainOn==='all'?'全自動：一路播到最後一頁（按一下關掉）':chainOn?'連播：播完自動接下一頁，到這一站結束（再按一下變全自動）':'連播：關（按一下打開）'}
+function chainQ(){return chainOn==='all'?'&chain=all':chainOn?'&chain=1':''}
+$('#chn').onclick=()=>{chainOn=chainOn==='all'?false:chainOn?'all':'stn';chainUI();try{history.replaceState(null,'',location.pathname+'?p='+pid+(EMBED?'&embed=1':'')+chainQ())}catch(e){}};
+chainUI();
+$('#snd').onclick=()=>{NR.setOn(!NR.on)};
+NR.onChange(sndUI);
 $('#prev').onclick=()=>{const k=ORDER.indexOf(pid);if(k>0)openPage(ORDER[k-1],true)};
 $('#next').onclick=()=>{const k=ORDER.indexOf(pid);if(k<ORDER.length-1)openPage(ORDER[k+1],true)};
 $('#psel').innerHTML=ORDER.map(id=>`<option value="${id}">${id} ${PAGEINFO[id][1]}</option>`).join('');
@@ -943,6 +1007,8 @@ $('#check').onclick=check;
 renderPal();initBlockly();dReset('Screen1');renderD();
 window.addEventListener('resize',()=>{Blockly.svgResize(ws);clearRings()});
 const start=Q.get('p');
-openPage(ORDER.includes(start)?start:ORDER[0],EMBED||Q.has('play'));
-window.SIM={ALL,SEG,openPage,get ws(){return ws},set speed(v){speed=v}};
+NR.setSpeed(speed);sndUI(NR.status());
+openPage(ORDER.includes(start)?start:ORDER[0],chainOn!=='all'&&(EMBED||Q.has('play')||!!chainOn)).then(()=>{if(chainOn==='all')setCap('🎧 全自動語音教學：按 <b>▶ 播放</b> 開始，從頭講到尾，中間不用再點。','建議戴耳機；可以隨時按暫停。')});
+
+window.SIM={allLines,ALL,SEG,ORDER,autoSay,replayTo,openPage,get ws(){return ws},set speed(v){speed=v}};
 })();

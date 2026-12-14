@@ -125,6 +125,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 .cb.pri{background:var(--gold);color:#22261a}
 .cb[aria-pressed=true]{background:#e0705a;color:#fff}
 .cb:disabled{opacity:.4;cursor:default}
+#snd[aria-pressed=false]{opacity:.7}
+#snd.warn{box-shadow:inset 0 0 0 2px #e0a84a}
 .cap{font-size:16px;line-height:1.45;min-height:46px;display:flex;flex-direction:column;justify-content:center}
 .cap .n{font:700 12px/1 ui-monospace,Menlo,monospace;color:#c7c2a8;margin-bottom:3px}
 .cap .t b{color:#ffd65a}
@@ -190,6 +192,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
    <button class="cb pri" id="play">▶ 播放</button>
    <button class="cb" id="one" title="只做下一個動作">⏭ 下一步</button>
    <button class="cb" id="spd" title="切換速度">1×</button>
+   <button class="cb" id="snd" aria-pressed="true" title="語音旁白">🔊</button>
+   <button class="cb" id="chn" aria-pressed="false" title="連播">⏩ 連播</button>
   </div>
   <div><div class="cap" id="cap" aria-live="polite"><span class="n" id="capn"></span><span class="t" id="capt"></span><span class="sub" id="caps"></span></div><div class="prog"><i id="bar"></i></div></div>
   <div class="ctl">
@@ -203,6 +207,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
 <div id="cur" aria-hidden="true"><svg width="26" height="30" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13 27 L17 25.2 L13 16.8 L21 16.8 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/><circle class="dot" cx="3" cy="2" r="6" fill="rgba(255,204,0,.55)"/></svg></div>
 <script src="../../vendor/blockly/blockly_compressed.js"></script>
 <script src="../../vendor/blockly/zh-hant.js"></script>
+<script src="audio/manifest.js"></script>
+<script src="../../narrate.js"></script>
+<script src="narration.js"></script>
 <script src="sim.js"></script>
 </body>
 </html>
