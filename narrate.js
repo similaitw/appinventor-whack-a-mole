@@ -93,23 +93,47 @@ window.Narrate=(()=>{
  }
  /* say() 回傳的 Promise 唸完才結束；.started 在聲音真的出來時結束（線上語音會慢半拍），
   * 動畫等 started 再開始，才不會畫面跑在聲音前面 */
+ /* 預先產生的音檔（雲哲男聲，tools/gen-audio）：頁面先載入 audio/manifest.js，
+  * 有這句的音檔就播音檔，每台電腦聲音都一樣；沒有才用瀏覽器語音 */
+ function hash(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return ('0000000'+h.toString(16)).slice(-8)}
+ const A=window.NARR_AUDIO||null;
+ const AF=A?new Set(A.files):null;
+ const ABASE=A?(A.base||'audio/'):'';
+ let aud=null;
+ function hasAudio(t){return !!AF&&AF.has(hash(t))}
+ function playFile(t,g,st){
+  return new Promise(res=>{
+   if(g!==gen)return res(false);
+   const a=new Audio(ABASE+hash(t)+'.mp3');aud=a;
+   a.playbackRate=Math.max(.5,Math.min(2,rate/1.05));
+   let done=false;const fin=ok=>{if(done)return;done=true;if(st)st();if(aud===a)aud=null;res(ok)};
+   a.onplaying=()=>{if(blocked){blocked=false;emit()}if(st)st()};
+   a.onended=()=>fin(true);
+   a.onerror=()=>fin(false);
+   const pr=a.play();
+   if(pr&&pr.catch)pr.catch(e=>{if(e&&e.name==='NotAllowedError'){blocked=true;emit();fin(true)}else fin(false)});
+  });
+ }
  function say(html){
   let st;const started=new Promise(r=>{st=r});
   const p=(async()=>{
-   if(!OK||!on||!voice)return;
+   if(!on)return;
    const t=toSpeech(html);if(!t)return;
    stop();// 新的一句取代還沒唸完的舊句
-   const g=gen;let first=true;
+   const g=gen;
+   if(hasAudio(t)){const ok=await playFile(t,g,st);if(ok||g!==gen)return}
+   if(!OK||!voice)return;
+   let first=true;
    for(const s of split(t)){if(g!==gen)return;await one(s,g,first?st:null);first=false}
   })().finally(()=>st());
   p.started=started;
   return p;
  }
- function stop(){gen++;if(OK){try{syn.cancel()}catch(e){}}}
+ function stop(){gen++;if(aud){try{aud.pause()}catch(e){}aud=null}if(OK){try{syn.cancel()}catch(e){}}}
  function setOn(v){on=!!v;try{localStorage.setItem(LS,on?'1':'0')}catch(e){}if(!on)stop();emit()}
  /* 模擬器速度 0.6×／1×／2× 對應的語速 */
  function setSpeed(sp){rate=sp>=2?1.5:sp<1?.85:1.05}
- function status(){if(!OK)return 'unsupported';if(!on)return 'off';if(!voice)return 'novoice';if(blocked)return 'blocked';return 'ok'}
+ function status(){if(!on)return 'off';if(AF)return blocked?'blocked':'ok';if(!OK)return 'unsupported';if(!voice)return 'novoice';if(blocked)return 'blocked';return 'ok'}
  function onChange(f){subs.push(f)}
  function emit(){subs.forEach(f=>{try{f(status())}catch(e){}})}
  /* iPad／iPhone 和 iframe 裡要先有一次點擊才能出聲：第一次點擊時唸一個空字串解鎖 */
@@ -121,5 +145,5 @@ window.Narrate=(()=>{
  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true}));
  addEventListener('pagehide',stop);
  function isMale(){return !!voice&&MALE.test(voice.name||'')}
- return {say,stop,setOn,setSpeed,status,onChange,addDict,toSpeech,isMale,get on(){return on},get voice(){return voice}};
+ return {say,stop,hash,hasAudio,get audioVoice(){return A?A.voice:''},setOn,setSpeed,status,onChange,addDict,toSpeech,isMale,get on(){return on},get voice(){return voice}};
 })();

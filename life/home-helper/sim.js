@@ -911,6 +911,9 @@ async function play(){
  if(ai>=seg.acts.length)finish();
  updUI();
 }
+function stnLine(id,nx){const s=PAGEINFO[nx][0];return `${PAGEINFO[id][0]} 站完成了。接下來是${STN[s]||s+' 站'}。`}
+/* 所有會唸的句子（產生音檔用：tools/gen-audio） */
+function allLines(){const L=[];ORDER.forEach((id,i)=>{const sc=SCRIPT[id];if(sc){if(sc.intro)L.push(sc.intro);Object.values(sc.steps||{}).forEach(v=>{if(v)L.push(v)});if(sc.outro)L.push(sc.outro)}const nx=ORDER[i+1];if(nx&&PAGEINFO[nx][0]!==PAGEINFO[id][0])L.push(stnLine(id,nx))});return L}
 async function finish(){
  const g=pid;if(talking)await talking;if(pid!==g||ai<seg.acts.length)return;
  curShow(false);
@@ -925,7 +928,7 @@ async function finish(){
  if(chainOn==='all'&&nx){
   const s=PAGEINFO[nx][0];
   setCap(`${esc(PAGEINFO[pid][0])} 站完成！接下來：<b>${esc(STN[s]||s+' 站')}</b>`);
-  await speak(`${PAGEINFO[pid][0]} 站完成了。接下來是${STN[s]||s+' 站'}。`);
+  await speak(stnLine(pid,nx));
   await sleep(1200);if(pid===g&&chainOn==='all'&&!playing&&!busy)openPage(nx,true);
   return;
  }
@@ -947,7 +950,7 @@ function sndUI(st){
  b.hidden=st==='unsupported';
  b.textContent=st==='off'?'🔇':'🔊';
  b.setAttribute('aria-pressed',st!=='off');
- b.title=st==='off'?'語音旁白：關（按一下打開）':st==='novoice'?'這台電腦沒有中文語音，只顯示字幕':'語音旁白：開（按一下關掉）'+(NR.voice?'\n聲音：'+NR.voice.name+(NR.isMale&&!NR.isMale()?'\n這台電腦沒有男聲，用 Edge 瀏覽器可以聽到男聲':''):'');
+ b.title=st==='off'?'語音旁白：關（按一下打開）':st==='novoice'?'這台電腦沒有中文語音，只顯示字幕':'語音旁白：開（按一下關掉）'+(NR.audioVoice?'\n聲音：雲哲（預先產生的音檔）':NR.voice?'\n聲音：'+NR.voice.name+(NR.isMale&&!NR.isMale()?'\n這台電腦沒有男聲，用 Edge 瀏覽器可以聽到男聲':''):'');
  b.classList.toggle('warn',st==='novoice'||st==='blocked');
  const n={novoice:'這台電腦找不到中文語音，只顯示字幕。',blocked:'先點一下畫面任何地方，就會有聲音。'}[st];
  if(n&&!playing)setCap(undefined,n);
@@ -1007,5 +1010,5 @@ const start=Q.get('p');
 NR.setSpeed(speed);sndUI(NR.status());
 openPage(ORDER.includes(start)?start:ORDER[0],chainOn!=='all'&&(EMBED||Q.has('play')||!!chainOn)).then(()=>{if(chainOn==='all')setCap('🎧 全自動語音教學：按 <b>▶ 播放</b> 開始，從頭講到尾，中間不用再點。','建議戴耳機；可以隨時按暫停。')});
 
-window.SIM={ALL,SEG,ORDER,autoSay,replayTo,openPage,get ws(){return ws},set speed(v){speed=v}};
+window.SIM={allLines,ALL,SEG,ORDER,autoSay,replayTo,openPage,get ws(){return ws},set speed(v){speed=v}};
 })();
