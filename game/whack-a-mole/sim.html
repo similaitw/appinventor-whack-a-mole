@@ -154,6 +154,39 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
  .cap{font-size:15px}
  .aibar .tag{display:none}
 }
+/* 換我做（手機）：點選下一塊 */
+.pick{position:absolute;left:8px;right:8px;bottom:8px;z-index:30;background:#fff;border:2px solid var(--gd);border-radius:12px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.pick[hidden]{display:none}
+.pq{font-weight:900;font-size:14px;margin-bottom:6px}
+.pq small{font-weight:400;color:var(--mute);margin-left:6px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pc button{border:0;border-left:8px solid var(--bc,#888);border-radius:8px;background:#f3f3f3;min-height:46px;padding:4px 8px;text-align:left;font-size:14px;font-weight:700;color:#222;line-height:1.3}
+.pc button.no{animation:shake .35s;background:#fde3e0}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.lnav,#more{display:none}
+
+/* 手機：一排按鈕、沒有左側抽屜 */
+@media (max-width:600px){
+ .lesson{flex-wrap:nowrap;gap:6px;padding:5px 8px}
+ .lesson h1{display:none}
+ .lesson select{flex:1;max-width:none;min-width:0}
+ .lnav{display:inline-block;font-size:22px;line-height:1}
+ .lnav:disabled{opacity:.35}
+ .aibar{padding:4px 8px;gap:6px}
+ .aibar .proj{display:none}
+ .dock{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px}
+ .dock>div:nth-child(2){order:-1;width:100%}
+ .dock .ctl{flex-wrap:nowrap;gap:5px}
+ .dock .ctl:last-child{margin-left:auto}
+ .cap{font-size:14px;min-height:0}
+ .cb{min-height:42px;padding:0 11px}
+ .lb,#prev,#next,#restart,#spd,#chn{display:none}
+ #more{display:inline-block}
+ .dock.more #restart,.dock.more #spd,.dock.more #chn{display:inline-block}
+ .dock.more .ctl:first-child{flex-wrap:wrap}
+ .phone{width:220px;min-height:300px}
+ .mob .blocklyZoom{display:none}
+}
 @media (prefers-reduced-motion:reduce){.ring,.ripple{animation:none}}
 </style>
 </head>
@@ -163,6 +196,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
   <span class="pid" id="pid">B1-1</span>
   <h1 id="ptitle">載入中…</h1>
   <select id="psel" aria-label="選擇教學頁"></select>
+  <button class="x lnav" id="lprev" title="上一頁" aria-label="上一頁">‹</button><button class="x lnav" id="lnext" title="下一頁" aria-label="下一頁">›</button>
   <button class="x" id="closeBtn" title="關閉模擬器" hidden>✕</button>
  </div>
  <div class="aibar">
@@ -182,15 +216,17 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-
   <div class="pane" id="blocks"><div id="bw"></div></div>
   <div id="shield" title="示範中，按暫停後可以自己操作"></div>
   <div class="res" id="res" role="status"></div>
+  <div class="pick" id="pick" hidden><div class="pq" id="pq"></div><div class="pc" id="pc"></div></div>
  </div>
  <div class="dock">
   <div class="ctl">
-   <button class="cb" id="restart" title="回到這一頁的開頭">⟲ 重來</button>
+   <button class="cb" id="restart" title="回到這一頁的開頭">⟲<span class="lb"> 重來</span></button>
    <button class="cb pri" id="play">▶ 播放</button>
-   <button class="cb" id="one" title="只做下一個動作">⏭ 下一步</button>
+   <button class="cb" id="one" title="只做下一個動作" aria-label="下一步">⏭<span class="lb"> 下一步</span></button>
    <button class="cb" id="spd" title="切換速度">1×</button>
    <button class="cb" id="snd" aria-pressed="true" title="語音旁白">🔊</button>
    <button class="cb" id="chn" aria-pressed="false" title="連播">⏩ 連播</button>
+   <button class="cb" id="more" aria-expanded="false" title="更多：重來、速度、連播" aria-label="更多">⋯</button>
   </div>
   <div><div class="cap" id="cap" aria-live="polite"><span class="n" id="capn"></span><span class="t" id="capt"></span><span class="sub" id="caps"></span></div><div class="prog"><i id="bar"></i></div></div>
   <div class="ctl">
