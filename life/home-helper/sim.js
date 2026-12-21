@@ -6,6 +6,9 @@
 (()=>{
 const Q=new URLSearchParams(location.search);
 const EMBED=Q.has('embed');
+/* 手機（窄螢幕）：程式設計不放左側抽屜、按鈕收成一排、換我做改成點選 */
+const MOB=window.matchMedia('(max-width:600px)').matches;
+document.documentElement.classList.toggle('mob',MOB);
 /* 連播：false＝關、'stn'＝播到這一站結束、'all'＝全自動，一路播到最後一頁 */
 let chainOn=Q.get('chain')==='all'?'all':Q.has('chain')?'stn':false;
 const STN={B:'B 站，開，主畫面開門',C:'C 站，喝，喝水記錄',D:'D 站，泡，泡麵計時器',E:'E 站，抽，今日小任務',F:'F 站，買，待買清單'};
@@ -229,8 +232,8 @@ let ws;
 function initBlockly(){
  defBlocks();
  const theme=Blockly.Theme.defineTheme('ai',{base:Blockly.Themes.Classic,fontStyle:{family:'"Noto Sans TC",system-ui,sans-serif',size:11,weight:'500'},componentStyles:{workspaceBackgroundColour:'#ffffff',toolboxBackgroundColour:'#f6f6f6',flyoutBackgroundColour:'#e9eef2',flyoutOpacity:.95}});
- ws=Blockly.inject('bw',{toolbox:toolboxDef('Screen1'),theme,renderer:'geras',media:'../../vendor/blockly/media/',sounds:false,trashcan:true,
-  zoom:{controls:true,wheel:false,startScale:window.innerWidth<600?.62:.8,maxScale:1.6,minScale:.3},
+ ws=Blockly.inject('bw',{toolbox:MOB?undefined:toolboxDef('Screen1'),theme,renderer:'geras',media:'../../vendor/blockly/media/',sounds:false,trashcan:!MOB,
+  zoom:{controls:true,wheel:false,pinch:true,startScale:MOB?.66:.8,maxScale:1.6,minScale:.25},
   move:{scrollbars:true,drag:true,wheel:true},grid:{spacing:24,length:2,colour:'#e6e6e6',snap:false}});
 }
 
@@ -673,8 +676,9 @@ function viewRect(){const m=ws.getMetricsManager().getViewMetrics(true);return m
 function centerTo(x,y){const s=ws.scale,m=ws.getMetricsManager().getMetrics();ws.scroll(-(x*s-m.viewWidth/2),-(y*s-m.viewHeight/2))}
 async function ensureVisible(x,y,inst){
  const v=viewRect();
- if(x>v.left+v.width*.04&&x<v.left+v.width*.62&&y>v.top+v.height*.06&&y<v.top+v.height*.7)return;
- const tx=x+v.width*.25,ty=y+v.height*.22;
+ const L=MOB?.42:.62,O=MOB?.4:.25;
+ if(x>v.left+v.width*.04&&x<v.left+v.width*L&&y>v.top+v.height*.06&&y<v.top+v.height*.7)return;
+ const tx=x+v.width*O,ty=y+v.height*.22;
  const sx=v.left+v.width/2,sy=v.top+v.height/2;
  if(inst){centerTo(tx,ty);return}
  await tween(550,k=>centerTo(sx+(tx-sx)*k,sy+(ty-sy)*k));
@@ -726,6 +730,16 @@ async function aBlk(a,inst){
  // 目標位置先捲進畫面
  let tp;if(a.to.xy)tp=a.to.xy;else{const pc=targetConn(a.to);tp=[pc.x,pc.y]}
  await ensureVisible(tp[0],tp[1]);
+ if(MOB){
+  // 手機沒有抽屜：積木從畫面左上角冒出來，再拖到位置
+  await flush();const v=viewRect();const st=[v.left+8/ws.scale,v.top+8/ws.scale];
+  setCap(undefined,'→ 從「'+esc(catOf(want))+'」抽屜拿出 <b>'+esc(descOf(want.type,want.fields,want.extra))+'</b>');
+  const b=makeBlock({type:want.type,id:want.id,fields:want.fields||{},...(want.extra?{extraState:want.extra}:{})});b.moveTo(new Blockly.utils.Coordinate(st[0],st[1]));await flush();
+  ring(b.getSvgRoot(),3);const sc=toScr(st[0]+10,st[1]+8);await curTo(sc.x,sc.y,400);await sleep(250);clearRings();cur.classList.add('down');
+  b.select&&b.select();await dragTo(b,a.to,[10,8]);cur.classList.remove('down');
+  ring(b.getSvgRoot(),2);await sleep(300);clearRings();b.unselect&&b.unselect();
+  return;
+ }
  // 打開抽屜
  const tb=ws.getToolbox();const cat=catOf(want);const item=tb.getToolboxItems().find(i=>i.getName&&i.getName()===cat);
  const ce=item.getClickTarget?item.getClickTarget():item.getDiv();ce.scrollIntoView({block:'nearest'});
@@ -847,19 +861,19 @@ function updUI(){
  $('#one').disabled=playing||ai>=n||mode==='try';
  $('#play').disabled=mode==='try';
  document.body.classList.toggle('playing',playing||!!busy);
- const k=ORDER.indexOf(pid);$('#prev').disabled=k<=0;$('#next').disabled=k>=ORDER.length-1;
+ const k=ORDER.indexOf(pid);$('#prev').disabled=$('#lprev').disabled=k<=0;$('#next').disabled=$('#lnext').disabled=k>=ORDER.length-1;
  $('#try').hidden=seg.tab!=='blocks';
- $('#try').setAttribute('aria-pressed',mode==='try');$('#check').hidden=mode!=='try';
+ $('#try').setAttribute('aria-pressed',mode==='try');$('#check').hidden=mode!=='try'||MOB;
 }
 async function openPage(id,autoplay){
- await waitIdle();playing=false;mode='demo';hideRes();clearRings();curShow(false);
+ await waitIdle();playing=false;mode='demo';hideRes();hidePick();clearRings();curShow(false);
  if(!SEG[id])id=ORDER[0];
  pid=id;seg=SEG[id];ai=0;
  const[s,t]=PAGEINFO[id];document.documentElement.style.setProperty('--sc',getComputedStyle(document.documentElement).getPropertyValue('--s'+s));
  $('#lesson').style.setProperty('--sc',`var(--s${s})`);
  $('#pid').textContent=id;$('#ptitle').textContent=t;$('#psel').value=id;document.title=id+' '+t+'｜App Inventor 模擬器';
  try{history.replaceState(null,'',location.pathname+'?p='+id+(EMBED?'&embed=1':'')+chainQ())}catch(e){}
- if(seg.scr!==tbScr){tbScr=seg.scr;ws.updateToolbox(toolboxDef(seg.scr))}
+ if(seg.scr!==tbScr){tbScr=seg.scr;if(!MOB)ws.updateToolbox(toolboxDef(seg.scr))}
  replayTo(seg.start);
  setTab(seg.tab);
  if(seg.tab==='blocks'){await flush();focusStart()}
@@ -874,7 +888,7 @@ function focusStart(){
   if(a.k==='blk'||a.k==='dup'){if(a.to.xy)p=a.to.xy;else{const c=targetConn(a.to);p=[c.x,c.y]}}
   if(a.k==='dup'){const s=ws.getBlockById(a.src).getRelativeToSurfaceXY();p=[s.x,s.y]}
   if(a.k==='tab')p=[20,20];
-  if(p){const v=viewRect();centerTo(p[0]+v.width*.3,p[1]+v.height*.3)}
+  if(p){const v=viewRect();centerTo(p[0]+v.width*(MOB?.42:.3),p[1]+v.height*.3)}
  }catch(e){}
 }
 /* 旁白：有旁白稿（narration.js）就照稿唸，沒寫的動作不講話；沒有稿就唸字幕。
@@ -961,8 +975,9 @@ $('#chn').onclick=()=>{chainOn=chainOn==='all'?false:chainOn?'all':'stn';chainUI
 chainUI();
 $('#snd').onclick=()=>{NR.setOn(!NR.on)};
 NR.onChange(sndUI);
-$('#prev').onclick=()=>{const k=ORDER.indexOf(pid);if(k>0)openPage(ORDER[k-1],true)};
-$('#next').onclick=()=>{const k=ORDER.indexOf(pid);if(k<ORDER.length-1)openPage(ORDER[k+1],true)};
+$('#prev').onclick=$('#lprev').onclick=()=>{const k=ORDER.indexOf(pid);if(k>0)openPage(ORDER[k-1],true)};
+$('#next').onclick=$('#lnext').onclick=()=>{const k=ORDER.indexOf(pid);if(k<ORDER.length-1)openPage(ORDER[k+1],true)};
+$('#more').onclick=()=>{const d=document.querySelector('.dock');const o=d.classList.toggle('more');$('#more').setAttribute('aria-expanded',o);$('#more').textContent=o?'✕':'⋯'};
 $('#psel').innerHTML=ORDER.map(id=>`<option value="${id}">${id} ${PAGEINFO[id][1]}</option>`).join('');
 $('#psel').onchange=e=>openPage(e.target.value,true);
 $('#tabD').onclick=()=>{if(!playing&&!busy)setTab('designer')};
@@ -985,9 +1000,62 @@ async function enterTry(){
  }
  replayTo(seg.start);setTab('blocks');await flush();focusStart();
  mode='try';ai=0;curShow(false);hideRes();
+ if(MOB){startPick();return}
  setCap('換你做：從左邊抽屜把這一頁的積木拖出來拼好（右鍵可以複製），拼完按 <b>✔ 檢查</b>。');
  updUI();
 }
+/* 手機版換我做：不用拖，按順序點出下一塊，點對了積木自己接上去 */
+let PK=null;
+const strip=h=>String(h).replace(/<[^>]+>/g,'');
+const CATC={變數:COL.vari,數學:COL.math,文本:COL.text,邏輯:COL.logic,控制:COL.ctl,清單:COL.list,程序:COL.proc};
+const bcOf=t=>t.startsWith('ai_ev_')?COL.ev:t.startsWith('ai_set_')?COL.set:t.startsWith('ai_get_')?COL.get:t.startsWith('ai_m_')?COL.call:CATC[CATS[t]]||'#888';
+function pickGroups(){
+ const G=[],pre=[];
+ seg.acts.forEach(i=>{
+  const a=ALL[i],last=G[G.length-1];
+  const isB=a.k==='blk'||a.k==='dup';
+  if(!isB||(a.fast&&!a.say&&last&&last.k===a.k)){(last?last.acts:pre).push(i);if(last&&isB)last.n++;return}
+  const label=a.k==='blk'?descOf(a.s.type,a.s.fields,a.s.extra):'📋 '+strip(autoSay(a));
+  const col=a.k==='blk'?bcOf(a.s.type):'#777';
+  G.push({k:a.k,label,col,acts:[i],n:1});
+ });
+ G.forEach(g=>{if(g.n>1&&g.k==='blk')g.label+=` ×${g.n}`});
+ return{pre,G};
+}
+function hidePick(){$('#pick').hidden=true;PK=null}
+function startPick(){
+ const{pre,G}=pickGroups();
+ Blockly.Events.disable();try{pre.forEach(i=>runInst(ALL[i]))}finally{Blockly.Events.enable()}
+ PK={G,k:0,miss:0};
+ setCap('換你做：下面四塊選一塊，<b>照順序</b>點出下一塊要放的積木。','點錯沒關係，再想想看');
+ updUI();showPick();
+}
+function lastId(a){return a.k==='blk'?a.s.id:a.k==='dup'?a.src.replace(a.ren[0],a.ren[1]):null}
+function showPick(){
+ const{G,k}=PK;
+ if(k>=G.length){
+  $('#pick').hidden=true;mode='demo';ai=seg.acts.length;
+  const el=$('#res');el.className='res show';el.innerHTML=`<h4>🎉 拼完了！</h4>${PK.miss?'點錯 '+PK.miss+' 次，':'一次都沒點錯，'}可以到 App Inventor 照做了。<br><button class="cb" data-x>關閉</button>`;
+  setCap('這一頁拼完了！到 App Inventor 照著做，做完按 <b>›</b> 下一頁。');updUI();return;
+ }
+ const right=G[k];
+ const others=[...new Set(G.slice(k+1).map(g=>g.label))].filter(l=>l!==right.label).sort(()=>Math.random()-.5).slice(0,3);
+ const ch=[right.label,...others].sort(()=>Math.random()-.5);
+ $('#pq').innerHTML=`下一塊是哪一個？<small>${k+1}／${G.length}</small>`;
+ $('#pc').innerHTML=ch.map(l=>{const g=G.find(x=>x.label===l);return `<button style="--bc:${g.col}">${esc(l)}</button>`}).join('');
+ $('#pick').hidden=false;
+}
+$('#pc').addEventListener('click',async e=>{
+ const bt=e.target.closest('button');if(!bt||!PK)return;
+ const g=PK.G[PK.k];
+ if(bt.textContent!==g.label){PK.miss++;bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');setCap(undefined,'不是這一塊喔，想想看接在哪裡');return}
+ Blockly.Events.disable();try{g.acts.forEach(i=>runInst(ALL[i]))}finally{Blockly.Events.enable()}
+ await flush();
+ const id=lastId(ALL[g.acts[0]]),b=id&&ws.getBlockById(id);
+ if(b){const xy=b.getRelativeToSurfaceXY(),rx=b.getRootBlock().getRelativeToSurfaceXY().x,v=viewRect();centerTo(rx+v.width*.45,xy.y+v.height*.15);await flush();ring(b.getSvgRoot(),3);setTimeout(clearRings,900)}
+ setCap('✔ 對了：'+esc(strip(autoSay(ALL[g.acts[0]]))),'');
+ PK.k++;showPick();
+});
 function check(){
  const now=wsSig(),bag=wsBag();
  const same=now.length===answer.sig.length&&now.every((s,i)=>s===answer.sig[i]);
